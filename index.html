@@ -97,6 +97,10 @@ main{flex:1;padding:16px 14px 98px}
 .person-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:4px}
 .person-tags span{font-size:9px;color:#dfd3b8;border:1px solid #59634e;background:#1a241c;border-radius:999px;padding:4px 7px}
 .person-condition{font-size:10px;color:#a9b69b;margin-top:2px}
+.person-assignment{display:flex;flex-direction:column;gap:4px;margin-top:7px}
+.person-assignment label{font-size:9px;color:#d4bd8e;letter-spacing:.08em;text-transform:uppercase}
+.person-assignment select{width:100%;min-height:36px;border-radius:9px;border:1px solid #667255;background:#18231b;color:#f0e7d4;padding:6px 8px;font:11px inherit}
+.person-output{font-size:10px;color:#b9c3ae;margin-top:3px}
 .milestone{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(87,100,85,.28)}
 .milestone:first-child{border-top:0;padding-top:0}
 .mile-icon{width:34px;height:34px;border-radius:10px;background:#394a39;border:1px solid #68775a;display:grid;place-items:center;font-size:16px;flex:none}
@@ -404,6 +408,7 @@ const baseState={
   plants:1,
   animals:1,
   jobs:['Осматривает долину','Укрепляет стоянку'],
+  assignments:{eran:'Строитель',mira:'Собиратель',ilan:'Земледелец'},
   discoveries:['На склонах долины найдены первые пригодные к посадке семена.','У реки замечены следы небольших стадных животных.'],
   logs:['На четвёртый день стоянка уже держится увереннее: появился порядок труда и постоянные маршруты вокруг лагеря.','Община закрепилась на высоком берегу Серой реки и начала осматриваться для долгой жизни.']
 };
@@ -421,26 +426,35 @@ state.npcSettlements=(state.npcSettlements||baseState.npcSettlements).map((n,i)=
 
 const people=[
   {
-    key:'eran',
-    name:'Эран',
-    age:27,
-    role:'основатель общины',
-    skill:'заготовка древесины',
+    key:'eran',name:'Эран',age:27,role:'основатель общины',skill:'заготовка древесины',
     tags:['Практичный','Сильный','Осторожный'],
     summary:'Берёт на себя тяжёлую работу, быстро замечает полезный лес и держит в порядке инструменты.',
     today:'ищет материалы и укрепляет лагерь'
   },
   {
-    key:'mira',
-    name:'Мира',
-    age:24,
-    role:'хранительница припасов',
-    skill:'наблюдение за природой',
+    key:'mira',name:'Мира',age:24,role:'хранительница припасов',skill:'наблюдение за природой',
     tags:['Внимательная','Собирает растения','Планирует'],
     summary:'Следит за запасами, изучает сезонные растения и первой замечает, где можно разбить огород.',
     today:'изучает растения и распределяет запасы'
+  },
+  {
+    key:'ilan',name:'Илан',age:22,role:'новый житель общины',skill:'уход за землёй и посевами',
+    tags:['Трудолюбивый','Спокойный','Наблюдательный'],
+    summary:'Пришёл к стоянке в поисках безопасного места. Учится жить в общине и помогает наладить постоянное хозяйство.',
+    today:'осматривает землю возле стоянки'
   }
 ];
+const jobOptions=['Собиратель','Земледелец','Лесоруб','Каменщик','Строитель','Ремесленник','Разведчик','Хранитель запасов'];
+const jobDescriptions={
+  'Собиратель':'Ищет съедобные растения и пополняет запасы пищи.',
+  'Земледелец':'Ухаживает за грядками и помогает получать урожай.',
+  'Лесоруб':'Заготавливает древесину для жилищ и инструментов.',
+  'Каменщик':'Ищет камень и готовит материал для построек.',
+  'Строитель':'Укрепляет жилища и помогает возводить новые постройки.',
+  'Ремесленник':'Изготавливает и чинит инструменты.',
+  'Разведчик':'Изучает окрестности, тропы и новые места для освоения.',
+  'Хранитель запасов':'Следит за пищей и распределением припасов.'
+};
 
 const $=id=>document.getElementById(id);
 
@@ -568,7 +582,12 @@ function render(){
 
   $('buildingList').innerHTML=buildingItems().map(item=>`<div class="activity"><div class="portrait">${item[0]}</div><div class="info"><b>${item[1]}</b><small>${item[2]}</small></div><span class="status">${item[3]}</span></div>`).join('');
 
-  $('peopleList').innerHTML=`<p class="people-intro">Вот так должны выглядеть жители: не безликие значки, а отдельные люди с характером, профессией и местом в зарождающемся мире.</p><div class="people-grid">${people.slice(0,state.pop).map((p,i)=>`<article class="person-card"><div class="person-art">${personPortrait(p.key)}</div><div class="person-meta"><div class="person-sub">${i===0?'Первый основатель':'Первая хранительница'}</div><h3>${p.name}</h3><p>${p.age} лет · ${p.role}</p><p>${p.summary}</p><div class="person-tags"><span>${p.skill}</span>${p.tags.map(t=>`<span>${t}</span>`).join('')}</div><div class="person-condition">Сегодня: ${i<state.jobs.length?state.jobs[i]:p.today}</div></div></article>`).join('')}</div>`;
+  const visiblePeople=people.slice(0,Math.min(state.pop,people.length));
+  $('peopleList').innerHTML=`<p class="people-intro">У каждого жителя есть собственная роль. Назначай занятия — община будет распределять силы между пищей, материалами, строительством и изучением долины.</p><div class="people-grid">${visiblePeople.map((p,i)=>{
+    const job=(state.assignments||{})[p.key]||['Строитель','Собиратель','Земледелец'][i%3];
+    const today=jobDescriptions[job]||p.today;
+    return `<article class="person-card"><div class="person-art">${personPortrait(p.key)}</div><div class="person-meta"><div class="person-sub">${i===0?'Основатель':i===1?'Хранительница общины':'Новый житель'}</div><h3>${p.name}</h3><p>${p.age} лет · ${p.role}</p><p>${p.summary}</p><div class="person-tags"><span>${p.skill}</span>${p.tags.map(t=>`<span>${t}</span>`).join('')}</div><div class="person-assignment"><label for="job-${p.key}">Назначение жителя</label><select id="job-${p.key}" onchange="assignRole('${p.key}',this.value)">${jobOptions.map(option=>`<option value="${option}" ${option===job?'selected':''}>${option}</option>`).join('')}</select></div><div class="person-condition">${today}</div></div></article>`;
+  }).join('')}${state.pop>people.length?`<article class="person-card"><div class="person-art"><div style="height:100%;display:grid;place-items:center;font:64px Georgia;color:#e0c18b">♙</div></div><div class="person-meta"><div class="person-sub">Новые жители</div><h3>Ещё ${state.pop-people.length} человек</h3><p>Они уже входят в состав общины. Их имена и отдельные истории появятся по мере развития системы населения.</p></div></article>`:''}</div>`;
 
   const knowledge=knowledgeItems();
   $('knowledgeList').innerHTML=knowledge.map(k=>`<div class="milestone"><div class="mile-icon">${k[0]}</div><div class="mile-copy"><b>${k[1]}</b><small>${k[2]}</small><div class="bar"><span style="width:${k[3]}%"></span></div></div><span class="mile-state">${k[3]}%</span></div>`).join('');
@@ -589,6 +608,14 @@ function render(){
   $('chronicleList').innerHTML=state.logs.map((x,i)=>`<div class="log"><time>День ${Math.max(1,state.day-i)}</time>${x}</div>`).join('');
 }
 
+function assignRole(personKey,job){
+  if(!jobOptions.includes(job))return;
+  state.assignments=state.assignments||{};
+  state.assignments[personKey]=job;
+  const person=people.find(p=>p.key===personKey);
+  const msg=(person?person.name:'Житель')+' теперь работает: '+job.toLowerCase()+'.';
+  log(msg);render();showToast(msg);
+}
 function act(type){
   let msg='';
   switch(type){
@@ -684,10 +711,26 @@ function advanceNpcWorld(){
     }
   });
 }
+function applyDailyWork(){
+  const assignments=state.assignments||{};
+  const counts={};
+  Object.values(assignments).slice(0,state.pop).forEach(job=>counts[job]=(counts[job]||0)+1);
+  let notes=[];
+  if(counts['Собиратель']){const gain=counts['Собиратель'];state.food+=gain;notes.push('сборщики принесли +'+gain+' пищи');}
+  if(counts['Земледелец']&&state.field){const gain=counts['Земледелец'];state.food+=gain*2;notes.push('земледельцы принесли +'+gain*2+' пищи');}
+  if(counts['Лесоруб']){state.wood+=counts['Лесоруб'];notes.push('лесорубы заготовили +'+counts['Лесоруб']+' древесины');}
+  if(counts['Каменщик']){state.stone+=counts['Каменщик'];notes.push('каменщики добыли +'+counts['Каменщик']+' камня');}
+  if(counts['Ремесленник']&&state.tools){notes.push('ремесленник обслужил инструменты');}
+  if(counts['Строитель']){notes.push('строители укрепляют жилища');}
+  if(counts['Разведчик']){notes.push('разведчик изучает новые участки долины');}
+  if(counts['Хранитель запасов']&&state.food>0){state.food+=1;notes.push('хранитель сократил потери припасов');}
+  if(notes.length)log('Работа жителей: '+notes.join('; ')+'.');
+}
 function nextDay(){
   state.day+=1;
   foundNpcSettlements();
   advanceNpcWorld();
+  applyDailyWork();
   state.food=Math.max(0,state.food-2);
   const season=seasonName(state.day).toLowerCase();
   if(state.npcSettlements?.length) log('В долине продолжается жизнь соседей: '+state.npcSettlements.map(n=>n.name+' — '+n.population+' жителей').join('; ')+'.');
