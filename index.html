@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111613">
+<title>Живой мир — первая эпоха</title>
+<style>
+:root{--bg:#101511;--panel:#19211c;--panel2:#202a23;--line:#354137;--text:#e9e5d7;--muted:#a5aa98;--gold:#c5a66b;--green:#829b75;--red:#b87967}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#2b382d 0,#121914 55%,#0d120f 100%);color:var(--text);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100vh}
+button{font:inherit;color:inherit;cursor:pointer} .app{max-width:760px;margin:auto;min-height:100vh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column}
+header{padding:16px 17px 12px;border-bottom:1px solid #303a31;background:#121914e8;position:sticky;top:0;z-index:5;backdrop-filter:blur(16px)}
+.topline{display:flex;align-items:center;justify-content:space-between}.brand{font-family:Georgia,serif;font-size:21px;letter-spacing:.04em}.brand small{display:block;font:10px/1.4 sans-serif;color:var(--gold);letter-spacing:.2em;text-transform:uppercase}.era{font-size:11px;color:var(--muted);text-align:right}
+.resources{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:13px}.res{background:#1b241e;border:1px solid #303b31;border-radius:10px;padding:8px 7px}.res span{display:block;font-size:10px;color:var(--muted)}.res b{font-size:16px;font-weight:600}
+main{padding:14px 14px 96px;flex:1}.section-head{display:flex;justify-content:space-between;align-items:end;margin:2px 2px 10px}.eyebrow{font-size:10px;letter-spacing:.18em;color:var(--gold);text-transform:uppercase}.section-head h2{font:22px Georgia,serif;margin:3px 0 0}.subtle{font-size:11px;color:var(--muted)}
+.map-wrap{position:relative;border:1px solid #475342;border-radius:15px;overflow:hidden;background:#28352b;box-shadow:0 12px 35px #0006}.map-wrap svg{display:block;width:100%;height:auto;min-height:260px}.map-label{font:10px Georgia,serif;letter-spacing:.08em;fill:#d7d1b7;paint-order:stroke;stroke:#26342b;stroke-width:3px;stroke-linejoin:round}.map-caption{position:absolute;left:12px;bottom:10px;background:#111914d9;border:1px solid #59634c;border-radius:8px;padding:7px 10px;font-size:10px;color:#ddd5bf}
+.map-tools{position:absolute;right:10px;top:10px;display:grid;gap:6px}.map-tools button{width:34px;height:34px;border:1px solid #67715e;background:#172019dd;border-radius:9px;font-size:17px}
+.panel{background:linear-gradient(145deg,#202a23,#171e19);border:1px solid var(--line);border-radius:14px;padding:13px;margin-top:12px}.panel-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:9px}.panel-title strong{font:17px Georgia,serif}.pill{font-size:10px;color:var(--gold);border:1px solid #66583c;border-radius:20px;padding:3px 8px}
+.activity{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid #303a31}.activity:first-of-type{border-top:0}.portrait{width:38px;height:38px;border-radius:10px;background:linear-gradient(145deg,#66745c,#303b31);display:grid;place-items:center;font-size:19px;border:1px solid #66715c}.activity .info{flex:1;min-width:0}.activity b{display:block;font-size:13px;font-weight:600}.activity small{color:var(--muted);font-size:11px}.status{font-size:10px;color:#c7b17e;white-space:nowrap}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.action{background:#263229;border:1px solid #465444;border-radius:10px;padding:11px;text-align:left;min-height:60px}.action:active{transform:scale(.985);background:#344334}.action b{display:block;font-size:12px}.action small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.action .ico{float:right;font-size:18px;margin-left:5px}
+.tabs{position:fixed;bottom:0;left:0;right:0;z-index:8;max-width:760px;margin:auto;display:grid;grid-template-columns:repeat(5,1fr);padding:8px 5px calc(8px + env(safe-area-inset-bottom));background:#111813ed;backdrop-filter:blur(18px);border-top:1px solid #354137}.tab{border:0;background:transparent;color:#929b8e;padding:5px 2px;font-size:10px}.tab span{display:block;font-size:19px;margin-bottom:2px}.tab.active{color:var(--gold)}
+.page{display:none}.page.active{display:block}.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat{padding:12px;border-radius:10px;background:#202a23;border:1px solid #354137}.stat small{color:var(--muted);display:block;font-size:10px}.stat b{font:20px Georgia,serif}.log{font-size:12px;color:#c5c6b8;padding:8px 0;border-bottom:1px solid #303a31}.log:last-child{border:0}.log time{color:var(--gold);font-size:10px;margin-right:8px}
+.primary{border:1px solid #8a7952;background:linear-gradient(135deg,#796746,#4d503b);border-radius:10px;padding:11px 14px;font-weight:600;width:100%;margin-top:10px}.empty{padding:22px;text-align:center;color:var(--muted)}
+@media(min-width:600px){main{padding:20px}.map-wrap svg{min-height:360px}.actions{grid-template-columns:repeat(3,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+ <div class="topline"><div class="brand">ЖИВОЙ МИР<small>Хроника первой эпохи</small></div><div class="era"><b id="dayLabel">День 1 · Весна</b><br><span id="seasonLabel">Год первый</span></div></div>
+ <div class="resources">
+  <div class="res"><span>Пища</span><b id="food">8</b></div><div class="res"><span>Древесина</span><b id="wood">3</b></div><div class="res"><span>Камень</span><b id="stone">1</b></div><div class="res"><span>Население</span><b id="pop">2</b></div>
+ </div>
+</header>
+<main>
+<section class="page active" id="world">
+ <div class="section-head"><div><div class="eyebrow">Северная долина · неисследованный край</div><h2>Земли у Серой реки</h2></div><div class="subtle">Регион I</div></div>
+ <div class="map-wrap">
+ <svg viewBox="0 0 700 420" role="img" aria-label="Топографическая карта долины">
+ <defs>
+  <linearGradient id="land" x2="0" y2="1"><stop stop-color="#657052"/><stop offset="1" stop-color="#344b3b"/></linearGradient>
+  <linearGradient id="water" x2="1" y2="1"><stop stop-color="#82958a"/><stop offset="1" stop-color="#344f50"/></linearGradient>
+  <pattern id="grain" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M0 19 Q10 12 20 19 T40 19" fill="none" stroke="#d0c49a" stroke-opacity=".09"/></pattern>
+  <filter id="shadow"><feGaussianBlur stdDeviation="3"/></filter>
+ </defs>
+ <rect width="700" height="420" fill="url(#land)"/><rect width="700" height="420" fill="url(#grain)"/>
+ <path d="M0 0H700V112Q640 93 595 123T490 119Q430 84 380 117T270 102Q190 73 135 118T0 100Z" fill="#39463a"/>
+ <path d="M0 0L82 0 122 42 98 82 35 91 0 70Z M170 0L248 0 276 52 235 95 166 75 140 34Z M390 0L470 0 498 47 457 87 382 69 360 28Z M565 0L700 0 700 82 642 106 581 71Z" fill="#788069" opacity=".8"/>
+ <g fill="none" stroke="#b3b093" stroke-opacity=".28" stroke-width="1.3"><path d="M-20 142Q90 90 170 142T340 140T510 143T730 120"/><path d="M-20 158Q90 106 170 158T340 156T510 159T730 136"/><path d="M-20 174Q90 122 170 174T340 172T510 175T730 152"/><path d="M-20 335Q100 278 200 330T410 328T710 310"/><path d="M-20 351Q100 294 200 346T410 344T710 326"/></g>
+ <path d="M-30 267C90 240 120 190 205 208S310 280 390 244 490 157 555 179 644 230 735 191" fill="none" stroke="#233d3d" stroke-width="29" opacity=".45"/>
+ <path d="M-30 260C90 233 120 183 205 201S310 273 390 237 490 150 555 172 644 223 735 184" fill="none" stroke="url(#water)" stroke-width="19"/>
+ <path d="M-30 256C90 229 120 179 205 197S310 269 390 233 490 146 555 168 644 219 735 180" fill="none" stroke="#b5c3aa" stroke-width="1.5" opacity=".5"/>
+ <g fill="#263c2d" stroke="#7b886b" stroke-width="1">
+ <path d="M55 120l28-49 31 48-15 2-16-26-14 27z M102 135l30-54 32 54-17 1-15-28-14 28z M570 111l32-57 33 57-18 2-15-29-15 29z M615 126l27-48 31 49-16 1-14-26-14 26z"/>
+ <path d="M35 305l26-46 29 47-16 1-13-24-13 24z M90 333l28-51 30 52-17 1-13-28-14 28z M525 315l30-53 31 54-17 1-14-28-14 28z M578 338l27-48 30 49-16 1-14-26-14 26z"/>
+ </g>
+ <g fill="#2c4735" opacity=".9"><circle cx="185" cy="113" r="13"/><circle cx="202" cy="122" r="17"/><circle cx="225" cy="110" r="14"/><circle cx="476" cy="302" r="18"/><circle cx="497" cy="291" r="15"/><circle cx="517" cy="309" r="16"/><circle cx="320" cy="91" r="12"/><circle cx="338" cy="101" r="16"/></g>
+ <g id="settlementMark" transform="translate(330 225)"><ellipse cx="0" cy="10" rx="45" ry="17" fill="#142019" opacity=".45" filter="url(#shadow)"/><path d="M-30 2l13-16 15 16v18h-28z" fill="#b9a17a" stroke="#4d4434"/><path d="M-32 2l15-19 17 19" fill="#614c39" stroke="#bfa579"/><path d="M3 0l15-18 17 18v20H3z" fill="#a88d66" stroke="#4d4434"/><path d="M0 0l18-22 20 22" fill="#574536" stroke="#bfa579"/><path d="M-9 12h8v8h-8z" fill="#473a2d"/></g>
+ <path d="M320 247L285 277" stroke="#d3bc83" stroke-dasharray="3 4"/><text x="250" y="291" class="map-label">ВАША ОБЩИНА</text>
+ <text x="75" y="207" class="map-label">СЕВЕРНЫЙ ЛЕС</text><text x="485" y="225" class="map-label">КАМЕННЫЙ КРЯЖ</text><text x="405" y="390" class="map-label">НИЗИННЫЕ ЛУГА</text><text x="520" y="150" class="map-label">ВОСТОЧНЫЕ ХОЛМЫ</text>
+ <g fill="#d5c7a2" opacity=".75"><circle cx="145" cy="238" r="2"/><circle cx="155" cy="245" r="2"/><circle cx="547" cy="260" r="2"/><circle cx="555" cy="267" r="2"/></g>
+ </svg>
+ <div class="map-tools"><button aria-label="Приблизить" onclick="zoomMap(1)">＋</button><button aria-label="Отдалить" onclick="zoomMap(-1)">－</button></div>
+ <div class="map-caption">◈ Исследовано: окрестности поселения</div>
+ </div>
+ <div class="panel"><div class="panel-title"><strong>Положение общины</strong><span class="pill">Самоуправление</span></div><div class="statgrid"><div class="stat"><small>Местность</small><b>Речная долина</b></div><div class="stat"><small>Плодородие</small><b>Хорошее</b></div><div class="stat"><small>Климат</small><b>Умеренный</b></div><div class="stat"><small>Опасности</small><b>Не изучены</b></div></div></div>
+ <div class="panel"><div class="panel-title"><strong>Решения общины</strong><span class="subtle">Доступные действия</span></div><div class="actions">
+ <button class="action" onclick="act('forage')"><span class="ico">♧</span><b>Собирать пищу</b><small>Поиск кореньев и ягод</small></button>
+ <button class="action" onclick="act('wood')"><span class="ico">♣</span><b>Заготовить древесину</b><small>Срубить сухостой</small></button>
+ <button class="action" onclick="act('stone')"><span class="ico">◇</span><b>Собирать камень</b><small>Осмотреть речной берег</small></button>
+ <button class="action" onclick="act('shelter')"><span class="ico">⌂</span><b>Укрепить укрытие</b><small>Нужно 4 древесины</small></button>
+ <button class="action" onclick="act('seeds')"><span class="ico">❧</span><b>Изучить растения</b><small>Поиск пригодных семян</small></button>
+ <button class="action" onclick="act('animals')"><span class="ico">♘</span><b>Наблюдать животных</b><small>Изучение повадок</small></button>
+ </div><button class="primary" onclick="nextDay()">Завершить день и перейти дальше →</button></div>
+</section>
+<section class="page" id="settlement">
+ <div class="section-head"><div><div class="eyebrow">Ваше поселение</div><h2>Устройство общины</h2></div><span class="pill" id="shelterState">Временное укрытие</span></div>
+ <div class="panel"><div class="panel-title"><strong>Постройки и хозяйство</strong><span class="subtle">Развитие</span></div><div id="buildings"><div class="activity"><div class="portrait">⌂</div><div class="info"><b>Общее укрытие</b><small>Защищает от непогоды</small></div><span class="status">Есть</span></div></div></div>
+ <div class="panel"><div class="panel-title"><strong>Хозяйственные возможности</strong></div><div class="actions"><button class="action" onclick="act('field')"><span class="ico">♧</span><b>Разметить участок</b><small>Подготовка первой грядки</small></button><button class="action" onclick="act('tools')"><span class="ico">⚒</span><b>Изготовить орудие</b><small>Потребуется камень и древесина</small></button><button class="action" onclick="act('pen')"><span class="ico">⌑</span><b>Соорудить загон</b><small>Для будущего приручения</small></button></div></div>
+ <div class="panel"><div class="panel-title"><strong>Запасы общины</strong></div><div class="statgrid"><div class="stat"><small>Пища на текущем запасе</small><b id="foodDays">4 дня</b></div><div class="stat"><small>Жилища</small><b id="housing">1 место</b></div></div></div>
+</section>
+<section class="page" id="people">
+ <div class="section-head"><div><div class="eyebrow">Население · община</div><h2>Люди и их занятия</h2></div><span class="pill" id="peopleCount">2 человека</span></div>
+ <div class="panel"><div class="panel-title"><strong>Жители</strong><span class="subtle">Первое поколение</span></div><div id="peopleList"></div></div>
+ <div class="panel"><div class="panel-title"><strong>Условия жизни</strong></div><div class="statgrid"><div class="stat"><small>Настроение</small><b>Осторожное</b></div><div class="stat"><small>Здоровье</small><b>Стабильное</b></div><div class="stat"><small>Занятость</small><b id="employment">Поиск пропитания</b></div><div class="stat"><small>Родственные связи</small><b>Не определены</b></div></div></div>
+</section>
+<section class="page" id="development">
+ <div class="section-head"><div><div class="eyebrow">Знания и опыт</div><h2>Развитие общины</h2></div><span class="pill">Ранний период</span></div>
+ <div class="panel"><div class="panel-title"><strong>Наблюдения и открытия</strong></div><div id="discoveries"><div class="log">Пока нет подтверждённых открытий. Знания появятся через наблюдение и практику.</div></div></div>
+ <div class="panel"><div class="panel-title"><strong>Направления освоения</strong></div><div class="activity"><div class="portrait">♧</div><div class="info"><b>Собирательство и растения</b><small>Изучение сезонных съедобных видов</small></div><span class="status" id="plantStatus">Не начато</span></div><div class="activity"><div class="portrait">♘</div><div class="info"><b>Животный мир</b><small>Повадки, следы, места водопоя</small></div><span class="status" id="animalStatus">Не начато</span></div><div class="activity"><div class="portrait">⚒</div><div class="info"><b>Обработка материалов</b><small>Камень, дерево, простые инструменты</small></div><span class="status" id="toolStatus">Не начато</span></div></div>
+</section>
+<section class="page" id="chronicle">
+ <div class="section-head"><div><div class="eyebrow">Летопись</div><h2>Ход времени</h2></div><span class="pill" id="chronDay">День 1</span></div>
+ <div class="panel"><div class="panel-title"><strong>События общины</strong></div><div id="chronicleList"><div class="log"><time>День 1</time>Двое людей обосновались в долине у Серой реки.</div></div></div>
+</section>
+</main>
+<nav class="tabs">
+ <button class="tab active" data-tab="world"><span>⌖</span>Мир</button><button class="tab" data-tab="settlement"><span>⌂</span>Община</button><button class="tab" data-tab="people"><span>♙</span>Люди</button><button class="tab" data-tab="development"><span>✧</span>Знания</button><button class="tab" data-tab="chronicle"><span>▤</span>Летопись</button>
+</nav>
+</div>
+<script>
+const state={day:1,food:8,wood:3,stone:1,pop:2,shelter:false,field:false,tools:false,pen:false,plants:0,animals:0,discoveries:[],logs:['Двое людей обосновались в долине у Серой реки.'],jobs:['Осматривает окрестности','Ищет сухие ветви']};
+const names=[{name:'Эран',age:27,role:'Первый житель общины',skill:'Собирательство',icon:'♙'},{name:'Мира',age:24,role:'Первая жительница общины',skill:'Наблюдательность',icon:'♙'}];
+const $=id=>document.getElementById(id);
+function render(){['food','wood','stone','pop'].forEach(k=>$(k).textContent=state[k]);$('dayLabel').textContent='День '+state.day+' · '+(state.day%90<30?'Весна':state.day%90<60?'Лето':'Осень');$('seasonLabel').textContent='Год '+(Math.floor((state.day-1)/360)+1);$('chronDay').textContent='День '+state.day;$('peopleCount').textContent=state.pop+' человека';$('shelterState').textContent=state.shelter?'Укреплённое жилище':'Временное укрытие';$('housing').textContent=state.shelter?'4 места':'2 места';$('foodDays').textContent=Math.max(0,Math.floor(state.food/2))+' дня';$('employment').textContent=state.jobs[0]||'Общие работы';$('plantStatus').textContent=state.plants?'Есть наблюдения':'Не начато';$('animalStatus').textContent=state.animals?'Есть наблюдения':'Не начато';$('toolStatus').textContent=state.tools?'Изготовлено':'Не начато';$('peopleList').innerHTML=names.slice(0,state.pop).map((p,i)=>'<div class="activity"><div class="portrait">♙</div><div class="info"><b>'+p.name+', '+p.age+' лет</b><small>'+p.role+' · Навык: '+p.skill+'</small></div><span class="status">'+state.jobs[i%state.jobs.length]+'</span></div>').join('');$('buildings').innerHTML='<div class="activity"><div class="portrait">⌂</div><div class="info"><b>'+(state.shelter?'Укреплённое жилище':'Общее укрытие')+'</b><small>'+(state.shelter?'Деревянный каркас и защита от непогоды':'Защищает от непогоды лишь частично')+'</small></div><span class="status">Есть</span></div>'+(state.field?'<div class="activity"><div class="portrait">♧</div><div class="info"><b>Пробный участок</b><small>Первые посадки, урожай ещё не получен</small></div><span class="status">Опыт</span></div>':'')+(state.tools?'<div class="activity"><div class="portrait">⚒</div><div class="info"><b>Каменное орудие</b><small>Простейший ручной инструмент</small></div><span class="status">Есть</span></div>':'')+(state.pen?'<div class="activity"><div class="portrait">⌑</div><div class="info"><b>Небольшой загон</b><small>Пока пустует</small></div><span class="status">Есть</span></div>':'');$('discoveries').innerHTML=state.discoveries.length?state.discoveries.map(x=>'<div class="log">'+x+'</div>').join(''):'<div class="log">Пока нет подтверждённых открытий. Знания появятся через наблюдение и практику.</div>';$('chronicleList').innerHTML=state.logs.map((x,i)=>'<div class="log"><time>День '+(state.day-i)+'</time>'+x+'</div>').join('');}
+function log(msg){state.logs.unshift(msg);if(state.logs.length>40)state.logs.pop();}
+function discover(msg){state.discoveries.unshift(msg);log('Новое наблюдение: '+msg);}
+function act(type){let msg='';switch(type){case'forage':state.food+=3;msg='Жители собрали коренья и ягоды. Запасы пищи увеличились.';state.jobs=['Собирает растения','Осматривает заросли'];break;case'wood':state.wood+=2;msg='Заготовлены сухие ветви и небольшие брёвна.';state.jobs=['Заготавливает древесину','Сортирует ветви'];break;case'stone':state.stone+=2;msg='На речном берегу найдены подходящие каменные обломки.';state.jobs=['Ищет камень','Переносит находки'];break;case'shelter':if(state.shelter){msg='Укрытие уже укреплено.'}else if(state.wood<4){msg='Недостаточно древесины: требуется 4.'}else{state.wood-=4;state.shelter=true;msg='Община укрепила жилище деревянным каркасом.'}break;case'seeds':state.plants++;discover('Замечены растения с семенными коробочками. Их пригодность в пищу ещё предстоит проверить.');msg='Жители изучили несколько растений и собрали образцы семян.';break;case'animals':state.animals++;discover('Обнаружены следы стадных животных у реки. Люди пока наблюдают издали, не пытаясь приблизиться.');msg='Изучены следы и повадки животных у водопоя.';break;case'field':if(state.field){msg='Пробный участок уже размечен.'}else if(state.plants<1){msg='Сначала нужно изучить растения и найти семена.'}else{state.field=true;state.food-=1;msg='Подготовлен небольшой пробный участок. Посадки требуют времени и ухода.'}break;case'tools':if(state.tools){msg='Простейшее орудие уже изготовлено.'}else if(state.stone<2||state.wood<1){msg='Нужно не менее 2 камня и 1 древесины.'}else{state.stone-=2;state.wood-=1;state.tools=true;discover('Изготовлено первое каменное ручное орудие.');msg='Из камня и дерева изготовлено простое орудие.'}break;case'pen':if(state.pen){msg='Загон уже построен.'}else if(state.wood<3){msg='Для загона нужно 3 древесины.'}else{state.wood-=3;state.pen=true;msg='Построен небольшой загон. Животных пока не приручили.'}break;}log(msg);render();alert(msg);}
+function nextDay(){state.day++;state.food=Math.max(0,state.food-2);if(state.food===0){log('Запасы пищи иссякли. Общине необходимо срочно найти пропитание.')}else{log('Община пережила ещё один день. Люди распределили работу и пополнили знания о местности.')}if(state.field&&state.day%4===0){state.food+=2;log('Пробный участок дал небольшой первый урожай.')}render();}
+function zoomMap(dir){const svg=document.querySelector('.map-wrap svg');const scale=dir>0?1.12:.9;svg.style.transform='scale('+Math.min(1.35,Math.max(1,parseFloat(svg.dataset.zoom||'1')*scale))+')';svg.dataset.zoom=svg.style.transform.match(/[0-9.]+/)[0];svg.style.transformOrigin='center'}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===b.dataset.tab));window.scrollTo(0,0)}));
+render();
+</script>
+</body></html>
