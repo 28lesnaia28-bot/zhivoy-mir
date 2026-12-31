@@ -313,7 +313,7 @@ main{flex:1;padding:16px 14px 98px}
       <div class="panel">
         <div class="panel-title"><strong>Производственные цепочки</strong><span>От сырья к готовым запасам</span></div>
         <div class="actions"><button class="action" onclick="act('grainField')"><span class="ico">▤</span><b>Разметить зерновое поле</b><small>4 древесины и 1 камень · нужно земледелие</small></button><button class="action" onclick="act('mill')"><span class="ico">⚙</span><b>Построить ручную мельницу</b><small>6 древесины и 2 камня · зерно превращается в муку</small></button></div>
-        <div class="panel" style="margin-top:12px;background:linear-gradient(145deg,#293326,#18221a)"><div class="panel-title"><strong>Пробный огород · цикл посева</strong><span id="gardenStatus">Участок не подготовлен</span></div><div class="statgrid"><div class="stat"><small>Семена</small><b id="seedStock">0</b></div><div class="stat"><small>Рост посевов</small><b id="gardenGrowthLabel">—</b></div><div class="stat"><small>Плодородие</small><b id="gardenFertility">100%</b></div><div class="stat"><small>Собрано урожаев</small><b id="gardenHarvests">0</b></div></div><div class="bar"><span id="gardenProgress" style="width:0%"></span></div><div class="actions" style="margin-top:9px"><button class="action" onclick="act('sowGarden')"><span class="ico">🌱</span><b>Посеять грядки</b><small>Нужен размеченный огород и 1 запас семян</small></button><button class="action" onclick="act('harvestGarden')"><span class="ico">🌾</span><b>Собрать урожай</b><small>Доступно после полного созревания посадок</small></button></div><div class="helper">После посева растения проходят несколько стадий роста. Срок зависит от сезона; урожай нужно собрать, а затем снова подготовить семена для следующего цикла.</div></div>
+        <div class="panel" style="margin-top:12px;background:linear-gradient(145deg,#293326,#18221a)"><div class="panel-title"><strong>Пробный огород · цикл посева</strong><span id="gardenStatus">Участок не подготовлен</span></div><div class="statgrid"><div class="stat"><small>Семена</small><b id="seedStock">0</b></div><div class="stat"><small>Рост посевов</small><b id="gardenGrowthLabel">—</b></div><div class="stat"><small>Плодородие</small><b id="gardenFertility">100%</b></div><div class="stat"><small>Собрано урожаев</small><b id="gardenHarvests">0</b></div><div class="stat"><small>Компост</small><b id="compostStock">0</b></div></div><div class="bar"><span id="gardenProgress" style="width:0%"></span></div><div class="actions" style="margin-top:9px"><button class="action" onclick="act('sowGarden')"><span class="ico">🌱</span><b>Посеять грядки</b><small>Нужен размеченный огород и 1 запас семян</small></button><button class="action" onclick="act('harvestGarden')"><span class="ico">🌾</span><b>Собрать урожай</b><small>Доступно после полного созревания посадок</small></button><button class="action" onclick="act('waterGarden')"><span class="ico">💧</span><b>Полить посадки</b><small>Нужен колодец · ускоряет рост</small></button><button class="action" onclick="act('compostPit')"><span class="ico">♧</span><b>Построить компостную яму</b><small>3 древесины и 2 камня</small></button><button class="action" onclick="act('compostGarden')"><span class="ico">❧</span><b>Удобрить почву</b><small>1 компост · восстановить плодородие</small></button></div><div class="helper">После посева растения проходят несколько стадий роста. Срок зависит от сезона; урожай нужно собрать, а затем снова подготовить семена для следующего цикла.</div></div>
         <div class="statgrid"><div class="stat"><small>Зерно</small><b id="grainStock">0</b></div><div class="stat"><small>Мука</small><b id="flourStock">0</b></div><div class="stat"><small>Хлеб</small><b id="breadStock">0</b></div><div class="stat"><small>Доски</small><b id="boardStock">0</b></div></div><div class="helper">Земледелец собирает зерно с поля. Мельник перемалывает его, а пекарь готовит хлеб у очага.</div>
       </div>
       <div class="panel">
@@ -519,6 +519,8 @@ const baseState={
   gardenSown:false,
   gardenGrowth:0,
   gardenReady:false,
+  compostPit:false,
+  compost:0,
   gardenHarvests:0,
   gardenFertility:100,
   gardenWater:0,
@@ -800,7 +802,7 @@ function render(){
   const season=seasonName(state.day);
   $('dayLabel').textContent='День '+state.day+' · '+season;
   $('seasonLabel').textContent='Год '+(Math.floor((state.day-1)/360)+1);
-  const seasonal=seasonProfile();$('seedStock').textContent=state.seedStock||0;$('gardenGrowthLabel').textContent=state.gardenReady?'Созрело':(state.gardenSown?Math.min(100,Math.round((state.gardenGrowth||0)/(gardenDaysRequired()*30)*100))+'%':'—');$('gardenFertility').textContent=(state.gardenFertility??100)+'%';$('gardenHarvests').textContent=state.gardenHarvests||0;$('gardenStatus').textContent=!state.field?'Участок не подготовлен':state.gardenReady?'Урожай готов к сбору':state.gardenSown?'Посев растёт':'Можно сеять';$('gardenProgress').style.width=state.gardenReady?'100%':state.gardenSown?Math.min(100,Math.round((state.gardenGrowth||0)/(gardenDaysRequired()*30)*100))+'%':'0%';$('seasonIcon').textContent=seasonal.icon;$('seasonTitle').textContent=seasonal.title;$('seasonDescription').textContent=seasonal.description+' '+seasonal.effect;
+  const seasonal=seasonProfile();$('seedStock').textContent=state.seedStock||0;$('gardenGrowthLabel').textContent=state.gardenReady?'Созрело':(state.gardenSown?Math.round(state.gardenGrowth||0)+'%':'—');$('gardenFertility').textContent=(state.gardenFertility??100)+'%';$('gardenHarvests').textContent=state.gardenHarvests||0;$('compostStock').textContent=state.compost||0;$('gardenStatus').textContent=!state.field?'Участок не подготовлен':state.gardenReady?'Урожай готов к сбору':state.gardenSown?'Посев растёт':'Можно сеять';$('gardenProgress').style.width=state.gardenReady?'100%':state.gardenSown?Math.round(state.gardenGrowth||0)+'%':'0%';$('seasonIcon').textContent=seasonal.icon;$('seasonTitle').textContent=seasonal.title;$('seasonDescription').textContent=seasonal.description+' '+seasonal.effect;
   $('chronDay').textContent='День '+state.day;
   $('artDay').textContent='ДЕНЬ '+state.day;
   $('worldPulse').textContent=state.pop>2?'Появляются новые люди':'Мир растёт';
@@ -952,6 +954,12 @@ function act(type){
       state.field=true;state.gardenFertility=state.gardenFertility??100; state.jobs=['Размечает грядки','Готовит почву']; discover('Размечен первый огород. Теперь у общины есть надежда на собственный урожай.'); msg='Пробный огород размечен. Изучи растения, собери семена и затем посей грядки.'; break;
     case 'sowGarden':
       if(!state.field){msg='Сначала разметь пробный огород.';break;}if(state.gardenSown){msg='На грядках уже растут посевы.';break;}if(state.gardenReady){msg='Сначала собери созревший урожай.';break;}if((state.seedStock||0)<1){msg='Нет семян. Используй действие «Изучить растения», чтобы собрать запас.';break;}if((state.gardenFertility??100)<20){msg='Почва истощена. Дай ей восстановиться или используй компост в будущем.';break;}state.seedStock-=1;state.gardenSown=true;state.gardenGrowth=0;state.gardenWater=0;state.jobs=['Сеет семена','Поливает грядки'];discover('На пробном огороде начат новый цикл посева. Теперь рост будет зависеть от сезона и ухода.');msg='Семена посеяны. Продвигай время — когда рост достигнет 100%, можно будет собрать урожай.';break;
+    case 'waterGarden':
+      if(!state.gardenSown){msg='Сначала посей грядки.';break;}if(!state.well){msg='Для полива нужен колодец. Пока растения зависят от дождя.';break;}if(state.gardenReady){msg='Урожай уже созрел — его можно собрать.';break;}state.gardenWater=2;msg='Посадки политы. В ближайшие два дня рост ускорится.';break;
+    case 'compostPit':
+      if(state.compostPit){msg='Компостная яма уже устроена.';break;}if(state.wood<3||state.stone<2){msg='Для компостной ямы нужно 3 древесины и 2 камня.';break;}state.wood-=3;state.stone-=2;state.compostPit=true;discover('Община устроила компостную яму для переработки органических отходов в удобрение.');msg='Компостная яма готова. При наличии скота будет накапливаться удобрение.';break;
+    case 'compostGarden':
+      if(!state.compostPit){msg='Сначала построй компостную яму.';break;}if((state.compost||0)<1){msg='Компоста пока нет. Он накапливается в компостной яме при наличии скота.';break;}state.compost-=1;state.gardenFertility=Math.min(100,(state.gardenFertility??100)+30);msg='Компост внесён. Плодородие почвы восстановлено до '+state.gardenFertility+'%.';log(msg);break;
     case 'harvestGarden':
       if(!state.gardenReady){msg='Посевы ещё не созрели. Дождись завершения цикла роста.';break;}const yieldBase=4+(state.tools?2:0)+(seasonName(state.day)==='Лето'?2:0)+(seasonName(state.day)==='Осень'?1:0);const yieldFood=Math.max(2,Math.round(yieldBase*(state.gardenFertility??100)/100));state.food+=yieldFood;state.gardenHarvests=(state.gardenHarvests||0)+1;state.gardenFertility=Math.max(10,(state.gardenFertility??100)-15);state.seedStock=(state.seedStock||0)+1+(state.gardenHarvests%2===0?1:0);state.gardenReady=false;state.gardenSown=false;state.gardenGrowth=0;state.jobs=['Собирает урожай','Сортирует семена'];log('С пробного огорода собрано '+yieldFood+' пищи. Семенной запас пополнен, плодородие почвы теперь '+state.gardenFertility+'%.');msg='Урожай собран: +'+yieldFood+' пищи. Семена сохранены для следующего посева.';break;
     case 'hut':
@@ -1188,6 +1196,7 @@ function applyDailyWork(){
   if(counts['Рудокоп']&&state.smithy&&(state.claimedLand||1)>=2){const made=counts['Рудокоп'];state.ore=(state.ore||0)+made;notes.push('рудокопы добыли '+made+' руды');}
   if(counts['Кузнец']&&state.smithy&&(state.ore||0)>0){const smelt=Math.min(state.ore,counts['Кузнец']);state.ore-=smelt;state.metal=(state.metal||0)+smelt;const craft=Math.floor(state.metal/2);if(craft>0){state.metal-=craft*2;state.craftedTools=(state.craftedTools||0)+craft;notes.push('кузница изготовила '+craft+' инструментов');}notes.push('кузнецы выплавили '+smelt+' металла');}
   if(state.herd>0&&state.day%3===0){state.food=Math.max(0,state.food-Math.ceil(state.herd/5));}
+  if(state.compostPit&&state.herd>0&&state.day%5===0){state.compost=(state.compost||0)+1;log('Компостная яма пополнилась органическим удобрением. Запас: '+state.compost+'.');}
   if(state.pasture&&state.herd>0&&state.day%20===0&&state.herd<20){state.herd+=1;log('На пастбище родился молодняк; стадо выросло до '+state.herd+' голов.');}
   if(Object.keys(state.familyPlots||{}).length){const plotFood=Object.keys(state.familyPlots).length;state.food+=plotFood;notes.push('семейные наделы дали +'+plotFood+' пищи');}
   if(state.councilLevel&&state.day%10===0){state.influence=(state.influence||0)+1;log('Совет общины собрался и укрепил доверие к общим решениям.');}
@@ -1200,8 +1209,8 @@ function advanceGarden(){
   const season=seasonName(state.day);let growth=season==='Лето'?40:season==='Весна'?30:season==='Осень'?22:14;
   if(state.gardenWater>0){growth+=10;state.gardenWater-=1;}
   if(state.herbHut)growth+=2;
-  state.gardenGrowth=Math.min(gardenDaysRequired()*30,(state.gardenGrowth||0)+growth);
-  if(state.gardenGrowth>=gardenDaysRequired()*30){state.gardenReady=true;log('Посевы на пробном огороде созрели. Урожай ждёт сбора.');discover('Первый цикл посева завершён: урожай созрел и готов к сбору.');}
+  state.gardenGrowth=Math.min(100,(state.gardenGrowth||0)+Math.ceil(100/gardenDaysRequired())+(state.gardenWater>0?10:0));
+  if(state.gardenGrowth>=100){state.gardenReady=true;log('Посевы на пробном огороде созрели. Урожай ждёт сбора.');discover('Первый цикл посева завершён: урожай созрел и готов к сбору.');}
 }
 function nextDay(){
   state.day+=1;
