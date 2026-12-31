@@ -313,6 +313,7 @@ main{flex:1;padding:16px 14px 98px}
       <div class="panel">
         <div class="panel-title"><strong>Производственные цепочки</strong><span>От сырья к готовым запасам</span></div>
         <div class="actions"><button class="action" onclick="act('grainField')"><span class="ico">▤</span><b>Разметить зерновое поле</b><small>4 древесины и 1 камень · нужно земледелие</small></button><button class="action" onclick="act('mill')"><span class="ico">⚙</span><b>Построить ручную мельницу</b><small>6 древесины и 2 камня · зерно превращается в муку</small></button></div>
+        <div class="panel" style="margin-top:12px;background:linear-gradient(145deg,#293326,#18221a)"><div class="panel-title"><strong>Пробный огород · цикл посева</strong><span id="gardenStatus">Участок не подготовлен</span></div><div class="statgrid"><div class="stat"><small>Семена</small><b id="seedStock">0</b></div><div class="stat"><small>Рост посевов</small><b id="gardenGrowthLabel">—</b></div><div class="stat"><small>Плодородие</small><b id="gardenFertility">100%</b></div><div class="stat"><small>Собрано урожаев</small><b id="gardenHarvests">0</b></div></div><div class="bar"><span id="gardenProgress" style="width:0%"></span></div><div class="actions" style="margin-top:9px"><button class="action" onclick="act('sowGarden')"><span class="ico">🌱</span><b>Посеять грядки</b><small>Нужен размеченный огород и 1 запас семян</small></button><button class="action" onclick="act('harvestGarden')"><span class="ico">🌾</span><b>Собрать урожай</b><small>Доступно после полного созревания посадок</small></button></div><div class="helper">После посева растения проходят несколько стадий роста. Срок зависит от сезона; урожай нужно собрать, а затем снова подготовить семена для следующего цикла.</div></div>
         <div class="statgrid"><div class="stat"><small>Зерно</small><b id="grainStock">0</b></div><div class="stat"><small>Мука</small><b id="flourStock">0</b></div><div class="stat"><small>Хлеб</small><b id="breadStock">0</b></div><div class="stat"><small>Доски</small><b id="boardStock">0</b></div></div><div class="helper">Земледелец собирает зерно с поля. Мельник перемалывает его, а пекарь готовит хлеб у очага.</div>
       </div>
       <div class="panel">
@@ -514,6 +515,13 @@ const baseState={
   familyLastBirth:{},
   jobExperience:{},
   grain:0,
+  seedStock:0,
+  gardenSown:false,
+  gardenGrowth:0,
+  gardenReady:false,
+  gardenHarvests:0,
+  gardenFertility:100,
+  gardenWater:0,
   boards:0,
   flour:0,
   bread:0,
@@ -792,7 +800,7 @@ function render(){
   const season=seasonName(state.day);
   $('dayLabel').textContent='День '+state.day+' · '+season;
   $('seasonLabel').textContent='Год '+(Math.floor((state.day-1)/360)+1);
-  const seasonal=seasonProfile();$('seasonIcon').textContent=seasonal.icon;$('seasonTitle').textContent=seasonal.title;$('seasonDescription').textContent=seasonal.description+' '+seasonal.effect;
+  const seasonal=seasonProfile();$('seedStock').textContent=state.seedStock||0;$('gardenGrowthLabel').textContent=state.gardenReady?'Созрело':(state.gardenSown?Math.min(100,Math.round((state.gardenGrowth||0)/(gardenDaysRequired()*30)*100))+'%':'—');$('gardenFertility').textContent=(state.gardenFertility??100)+'%';$('gardenHarvests').textContent=state.gardenHarvests||0;$('gardenStatus').textContent=!state.field?'Участок не подготовлен':state.gardenReady?'Урожай готов к сбору':state.gardenSown?'Посев растёт':'Можно сеять';$('gardenProgress').style.width=state.gardenReady?'100%':state.gardenSown?Math.min(100,Math.round((state.gardenGrowth||0)/(gardenDaysRequired()*30)*100))+'%':'0%';$('seasonIcon').textContent=seasonal.icon;$('seasonTitle').textContent=seasonal.title;$('seasonDescription').textContent=seasonal.description+' '+seasonal.effect;
   $('chronDay').textContent='День '+state.day;
   $('artDay').textContent='ДЕНЬ '+state.day;
   $('worldPulse').textContent=state.pop>2?'Появляются новые люди':'Мир растёт';
@@ -924,7 +932,7 @@ function act(type){
     case 'forage': state.food+=3; state.jobs=['Собирает пищу','Сортирует находки']; msg='Жители собрали съедобные растения и пополнили запасы пищи.'; break;
     case 'wood': state.wood+=2; state.jobs=['Рубит сухостой','Таскает жерди']; msg='Заготовлена древесина для построек и костра.'; break;
     case 'stone': state.stone+=2; state.jobs=['Ищет камень','Переносит обломки']; msg='С речного берега принесены полезные камни.'; break;
-    case 'seeds': state.plants+=1; state.jobs=['Изучает растения','Отмечает пригодные места']; discover('Отобраны семена и найден участок с мягкой почвой.'); msg='Мира внимательно изучила растения и расширила знания о посевах.'; break;
+    case 'seeds': state.plants+=1;state.seedStock=(state.seedStock||0)+2; state.jobs=['Изучает растения','Отмечает пригодные места']; discover('Отобраны семена и найден участок с мягкой почвой. Запас семян пополнен.'); msg='Изучены растения: получено 2 запаса семян для будущих посевов.'; break;
     case 'animals': state.animals+=1; state.jobs=['Следит за тропами','Осматривает водопой']; discover('Замечены повторяющиеся пути животных возле луга у реки.'); msg='Община изучила следы животных и стала лучше понимать их поведение.'; break;
     case 'grainField':
       if(state.grainField){msg='Зерновое поле уже размечено.';break;}if(!state.field){msg='Сначала разбей обычный огород.';break;}if(state.wood<4||state.stone<1){msg='Нужно 4 древесины и 1 камень.';break;}state.wood-=4;state.stone-=1;state.grainField=true;discover('На отдельном участке заложено зерновое поле.');msg='Зерновое поле размечено. Назначь земледельца.';break;
@@ -941,7 +949,11 @@ function act(type){
     case 'field':
       if(state.field){msg='Первые грядки уже размечены.'; break;}
       if(state.plants<1){msg='Сначала нужно изучить растения.'; break;}
-      state.field=true; state.jobs=['Размечает грядки','Готовит почву']; discover('Размечен первый огород. Теперь у общины есть надежда на собственный урожай.'); msg='Размечен пробный огород рядом с жилищем.'; break;
+      state.field=true;state.gardenFertility=state.gardenFertility??100; state.jobs=['Размечает грядки','Готовит почву']; discover('Размечен первый огород. Теперь у общины есть надежда на собственный урожай.'); msg='Пробный огород размечен. Изучи растения, собери семена и затем посей грядки.'; break;
+    case 'sowGarden':
+      if(!state.field){msg='Сначала разметь пробный огород.';break;}if(state.gardenSown){msg='На грядках уже растут посевы.';break;}if(state.gardenReady){msg='Сначала собери созревший урожай.';break;}if((state.seedStock||0)<1){msg='Нет семян. Используй действие «Изучить растения», чтобы собрать запас.';break;}if((state.gardenFertility??100)<20){msg='Почва истощена. Дай ей восстановиться или используй компост в будущем.';break;}state.seedStock-=1;state.gardenSown=true;state.gardenGrowth=0;state.gardenWater=0;state.jobs=['Сеет семена','Поливает грядки'];discover('На пробном огороде начат новый цикл посева. Теперь рост будет зависеть от сезона и ухода.');msg='Семена посеяны. Продвигай время — когда рост достигнет 100%, можно будет собрать урожай.';break;
+    case 'harvestGarden':
+      if(!state.gardenReady){msg='Посевы ещё не созрели. Дождись завершения цикла роста.';break;}const yieldBase=4+(state.tools?2:0)+(seasonName(state.day)==='Лето'?2:0)+(seasonName(state.day)==='Осень'?1:0);const yieldFood=Math.max(2,Math.round(yieldBase*(state.gardenFertility??100)/100));state.food+=yieldFood;state.gardenHarvests=(state.gardenHarvests||0)+1;state.gardenFertility=Math.max(10,(state.gardenFertility??100)-15);state.seedStock=(state.seedStock||0)+1+(state.gardenHarvests%2===0?1:0);state.gardenReady=false;state.gardenSown=false;state.gardenGrowth=0;state.jobs=['Собирает урожай','Сортирует семена'];log('С пробного огорода собрано '+yieldFood+' пищи. Семенной запас пополнен, плодородие почвы теперь '+state.gardenFertility+'%.');msg='Урожай собран: +'+yieldFood+' пищи. Семена сохранены для следующего посева.';break;
     case 'hut':
       if(state.hut){msg='Отдельная хижина уже стоит.'; break;}
       if(state.wood<6||state.stone<2){msg='Для хижины нужно 6 древесины и 2 камня.'; break;}
@@ -1182,8 +1194,18 @@ function applyDailyWork(){
   if(state.granary && state.food>0){notes.push('амбар защищает часть запасов от порчи');}
   if(notes.length)log('Работа жителей: '+notes.join('; ')+'.');
 }
+function gardenDaysRequired(){const season=seasonName(state.day);return season==='Лето'?3:season==='Весна'?4:season==='Осень'?5:7;}
+function advanceGarden(){
+  if(!state.field||!state.gardenSown||state.gardenReady)return;
+  const season=seasonName(state.day);let growth=season==='Лето'?40:season==='Весна'?30:season==='Осень'?22:14;
+  if(state.gardenWater>0){growth+=10;state.gardenWater-=1;}
+  if(state.herbHut)growth+=2;
+  state.gardenGrowth=Math.min(gardenDaysRequired()*30,(state.gardenGrowth||0)+growth);
+  if(state.gardenGrowth>=gardenDaysRequired()*30){state.gardenReady=true;log('Посевы на пробном огороде созрели. Урожай ждёт сбора.');discover('Первый цикл посева завершён: урожай созрел и готов к сбору.');}
+}
 function nextDay(){
   state.day+=1;
+  advanceGarden();
   allPeople().slice(0,state.pop).forEach(p=>{if(state.day%360===0){p.age+=1;if(p.age===14)log(p.name+' достиг(ла) возраста обучения ремеслу и может получить взрослую профессию.');if(p.age===60)log(p.name+' вступил(а) в старший возраст и делится опытом с молодыми.');}});
   developFamilies();
   foundNpcSettlements();
@@ -1198,13 +1220,7 @@ function nextDay(){
   const season=seasonName(state.day).toLowerCase();
   if((state.day-1)%90===0){const profile=seasonProfile();log('Смена сезона: '+profile.title+'. '+profile.effect);discover('Наступил сезон «'+seasonName(state.day)+'»: '+profile.description);}
   if(state.npcSettlements?.length) log('В долине продолжается жизнь соседей: '+state.npcSettlements.map(n=>n.name+' — '+n.population+' жителей').join('; ')+'.');
-  if(state.field && state.day%3===0){
-    const seasonalBonus=seasonName(state.day)==='Осень'?2:0;
-    const harvest=(state.tools?5:3)+seasonalBonus;
-    state.food+=harvest;
-    log('Первые грядки дали урожай: +'+harvest+' пищи с учётом сезона.');
-  }
-  if(state.hearth && state.day%4===0){
+    if(state.hearth && state.day%4===0){
     state.food+=1;
     log('Благодаря очагу часть запасов была приготовлена эффективнее: +1 пища.');
   }
