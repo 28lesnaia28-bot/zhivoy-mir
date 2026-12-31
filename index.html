@@ -287,6 +287,7 @@ main{flex:1;padding:16px 14px 98px}
       <div class="panel">
         <div class="panel-title"><strong>Поселения долины</strong><span id="npcCount">2 общины</span></div>
         <div id="npcList"></div>
+        <div class="helper">Разведчики могут наладить первые контакты. После знакомства станут доступны обмен ресурсами и дипломатические предложения.</div>
         <div class="helper">Новые группы будут возникать постепенно. Каждая начинает с малой стоянки, затем сама добывает пищу, строит жилища и проходит путь к деревне. Это пока локальная симуляция NPC, не реальные игроки.</div>
       </div>
     </section>
@@ -301,6 +302,11 @@ main{flex:1;padding:16px 14px 98px}
           <div class="stat"><small>Еда</small><b id="foodDays">5 дней</b></div>
           <div class="stat"><small>Следующий шаг</small><b id="nextGoal">Огород</b></div>
         </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><strong>Производственные цепочки</strong><span>От сырья к готовым запасам</span></div>
+        <div class="actions"><button class="action" onclick="act('grainField')"><span class="ico">▤</span><b>Разметить зерновое поле</b><small>4 древесины и 1 камень · нужно земледелие</small></button><button class="action" onclick="act('mill')"><span class="ico">⚙</span><b>Построить ручную мельницу</b><small>6 древесины и 2 камня · зерно превращается в муку</small></button></div>
+        <div class="statgrid"><div class="stat"><small>Зерно</small><b id="grainStock">0</b></div><div class="stat"><small>Мука</small><b id="flourStock">0</b></div><div class="stat"><small>Хлеб</small><b id="breadStock">0</b></div><div class="stat"><small>Доски</small><b id="boardStock">0</b></div></div><div class="helper">Земледелец собирает зерно с поля. Мельник перемалывает его, а пекарь готовит хлеб у очага.</div>
       </div>
       <div class="panel">
         <div class="panel-title"><strong>Постройки и хозяйство</strong><span>Развитие поселения</span></div>
@@ -444,6 +450,12 @@ const baseState={
   extraResidents:[],
   grain:0,
   boards:0,
+  flour:0,
+  bread:0,
+  grainField:false,
+  mill:false,
+  contacts:{},
+  tradeHistory:[],
   discoveries:['На склонах долины найдены первые пригодные к посадке семена.','У реки замечены следы небольших стадных животных.'],
   logs:['На четвёртый день стоянка уже держится увереннее: появился порядок труда и постоянные маршруты вокруг лагеря.','Община закрепилась на высоком берегу Серой реки и начала осматриваться для долгой жизни.']
 };
@@ -497,7 +509,7 @@ function householdFor(index){
   const home=Math.floor((index-2)/2)+1;
   return home===1?'Первая хижина':home===2?'Второй дом':home===3?'Третий дом':'Нужно новое жильё';
 }
-const jobOptions=['Собиратель','Земледелец','Лесоруб','Каменщик','Строитель','Ремесленник','Разведчик','Хранитель запасов'];
+const jobOptions=['Собиратель','Земледелец','Лесоруб','Каменщик','Строитель','Ремесленник','Разведчик','Хранитель запасов','Мельник','Пекарь'];
 const jobDescriptions={
   'Собиратель':'Ищет съедобные растения и пополняет запасы пищи.',
   'Земледелец':'Ухаживает за грядками и помогает получать урожай.',
@@ -506,7 +518,9 @@ const jobDescriptions={
   'Строитель':'Укрепляет жилища и помогает возводить новые постройки.',
   'Ремесленник':'Изготавливает и чинит инструменты.',
   'Разведчик':'Изучает окрестности, тропы и новые места для освоения.',
-  'Хранитель запасов':'Следит за пищей и распределением припасов.'
+  'Хранитель запасов':'Следит за пищей и распределением припасов.',
+  'Мельник':'Перерабатывает зерно в муку при наличии мельницы.',
+  'Пекарь':'Выпекает хлеб из муки, если есть очаг.'
 };
 
 const $=id=>document.getElementById(id);
@@ -660,13 +674,14 @@ function render(){
   $('foodDays').textContent=Math.max(0,Math.floor(state.food/2))+' дней';
   $('nextGoal').textContent=nextGoal();
   $('peopleCount').textContent=state.pop+' жителей';
+  $('grainStock').textContent=state.grain||0;$('flourStock').textContent=state.flour||0;$('breadStock').textContent=state.bread||0;$('boardStock').textContent=state.boards||0;
   $('mood').textContent=currentMood();
   $('health').textContent=currentHealth();
   $('employment').textContent=state.jobs.join(' · ');
   $('forecast').textContent=forecastText();
   const settlements=state.npcSettlements||[];
   $('npcCount').textContent=settlements.length+' поселений';
-  $('npcList').innerHTML=settlements.map(n=>`<article class="npc-settlement"><div class="npc-top"><b>${n.name}</b><span class="npc-stage">${n.stage}</span></div><div class="npc-meta">${n.population} жителей · основано в день ${n.foundedDay||1} · занятие: ${n.focus||'Освоение местности'}</div><div class="npc-buildings">${(n.buildings||[]).length?(n.buildings||[]).map(b=>'<span>'+b+'</span>').join(''):'<span>Пока без постоянных построек</span>'}</div><div class="npc-last">${n.last||'Группа осматривает местность'}</div></article>`).join('');
+  $('npcList').innerHTML=settlements.map(n=>{const known=!!(state.contacts||{})[n.id];return `<article class="npc-settlement"><div class="npc-top"><b>${n.name}</b><span class="npc-stage">${known?'Контакт установлен':(n.relation||'Неизвестны')}</span></div><div class="npc-meta">${n.population} жителей · основано в день ${n.foundedDay||1} · занятие: ${n.focus||'Освоение местности'}</div><div class="npc-buildings">${(n.buildings||[]).length?(n.buildings||[]).map(b=>'<span>'+b+'</span>').join(''):'<span>Пока без постоянных построек</span>'}</div><div class="npc-last">${n.last||'Группа осматривает местность'}</div><div class="actions">${known?`<button class="action" onclick="tradeWithSettlement('${n.id}','foodWood')">3 пищи → 2 древесины</button><button class="action" onclick="tradeWithSettlement('${n.id}','woodStone')">3 древесины → 2 камня</button>`:`<button class="action" onclick="contactSettlement('${n.id}')">Отправить посольство</button>`}</div></article>`;}).join('');
   $('npcMapPins').innerHTML=settlements.map(n=>`<div class="npc-map-pin" style="left:${n.x||50}%;top:${n.y||50}%"><i></i>${n.name}</div>`).join('');
 
   $('buildingList').innerHTML=buildingItems().map(item=>`<div class="activity"><div class="portrait">${item[0]}</div><div class="info"><b>${item[1]}</b><small>${item[2]}</small></div><span class="status">${item[3]}</span></div>`).join('');
@@ -711,6 +726,25 @@ function render(){
   $('chronicleList').innerHTML=state.logs.map((x,i)=>`<div class="log"><time>День ${Math.max(1,state.day-i)}</time>${x}</div>`).join('');
 }
 
+function contactSettlement(id){
+  const n=(state.npcSettlements||[]).find(x=>x.id===id);if(!n)return;
+  if((state.contacts||{})[id]){showToast('Контакт уже установлен.');return;}
+  if(state.day<5){showToast('Нужно провести ещё несколько дней в долине.');return;}
+  if(!state.road&&!Object.values(state.assignments||{}).includes('Разведчик')){showToast('Построй дорогу или назначь жителя разведчиком.');return;}
+  state.contacts=state.contacts||{};state.contacts[id]={since:state.day,status:'Знакомство',trust:1};n.relation='Знакомы';
+  log('Посольство достигло поселения «'+n.name+'». Жители обменялись сведениями о долине и признали соседство.');discover('Установлен первый контакт с общиной «'+n.name+'». Теперь возможен мирный обмен ресурсами.');render();showToast('Контакт с «'+n.name+'» установлен.');
+}
+function tradeWithSettlement(id,kind){
+  const n=(state.npcSettlements||[]).find(x=>x.id===id);if(!n||!(state.contacts||{})[id])return;
+  if(kind==='foodWood'){
+    if(state.food<3){showToast('Нужно не менее 3 пищи.');return;}if((n.wood||0)<2){showToast('У соседей недостаточно древесины.');return;}
+    state.food-=3;n.wood-=2;state.wood+=2;n.food=(n.food||0)+3;
+  }else if(kind==='woodStone'){
+    if(state.wood<3){showToast('Нужно не менее 3 древесины.');return;}if((n.stone||0)<2){showToast('У соседей недостаточно камня.');return;}
+    state.wood-=3;n.stone-=2;state.stone+=2;n.wood=(n.wood||0)+3;
+  }
+  state.tradeHistory=state.tradeHistory||[];state.tradeHistory.unshift('День '+state.day+': обмен с поселением «'+n.name+'».');log('Состоялся обмен с поселением «'+n.name+'».');render();showToast('Обмен завершён.');
+}
 function assignRole(personKey,job){
   if(!jobOptions.includes(job))return;
   state.assignments=state.assignments||{};
@@ -727,6 +761,10 @@ function act(type){
     case 'stone': state.stone+=2; state.jobs=['Ищет камень','Переносит обломки']; msg='С речного берега принесены полезные камни.'; break;
     case 'seeds': state.plants+=1; state.jobs=['Изучает растения','Отмечает пригодные места']; discover('Отобраны семена и найден участок с мягкой почвой.'); msg='Мира внимательно изучила растения и расширила знания о посевах.'; break;
     case 'animals': state.animals+=1; state.jobs=['Следит за тропами','Осматривает водопой']; discover('Замечены повторяющиеся пути животных возле луга у реки.'); msg='Община изучила следы животных и стала лучше понимать их поведение.'; break;
+    case 'grainField':
+      if(state.grainField){msg='Зерновое поле уже размечено.';break;}if(!state.field){msg='Сначала разбей обычный огород.';break;}if(state.wood<4||state.stone<1){msg='Нужно 4 древесины и 1 камень.';break;}state.wood-=4;state.stone-=1;state.grainField=true;discover('На отдельном участке заложено зерновое поле.');msg='Зерновое поле размечено. Назначь земледельца.';break;
+    case 'mill':
+      if(state.mill){msg='Мельница уже построена.';break;}if(state.wood<6||state.stone<2){msg='Для мельницы нужно 6 древесины и 2 камня.';break;}state.wood-=6;state.stone-=2;state.mill=true;discover('Построена ручная мельница — теперь зерно можно перерабатывать в муку.');msg='Ручная мельница готова. Назначь мельника.';break;
     case 'tools':
       if(state.tools){msg='Простейшие орудия уже изготовлены.'; break;}
       if(state.stone<2||state.wood<1){msg='Нужно 2 камня и 1 древесина.'; break;}
@@ -867,6 +905,9 @@ function applyDailyWork(){
   if(counts['Каменщик']){state.stone+=counts['Каменщик'];notes.push('каменщики добыли +'+counts['Каменщик']+' камня');}
   if(counts['Ремесленник']&&state.tools){notes.push('ремесленник обслужил инструменты');}
   if(counts['Ремесленник']&&state.workshop&&state.wood>=2){state.wood-=2;state.boards=(state.boards||0)+1;notes.push('мастерская изготовила +1 обработанную заготовку');}
+  if(counts['Земледелец']&&state.grainField&&state.day%3===0){state.grain=(state.grain||0)+2;notes.push('зерновое поле дало +2 зерна');}
+  if(counts['Мельник']&&state.mill&&(state.grain||0)>0){state.grain--;state.flour=(state.flour||0)+1;notes.push('мельник перемолол зерно в муку');}
+  if(counts['Пекарь']&&state.hearth&&(state.flour||0)>0){state.flour--;state.bread=(state.bread||0)+1;state.food+=2;notes.push('пекарь испёк хлеб: +2 пищи');}
   if(counts['Строитель']){notes.push('строители укрепляют жилища');}
   if(counts['Разведчик']){notes.push('разведчик изучает новые участки долины');}
   if(counts['Хранитель запасов']&&state.food>0){state.food+=1;notes.push('хранитель сократил потери припасов');}
