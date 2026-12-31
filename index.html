@@ -324,7 +324,7 @@ main{flex:1;padding:16px 14px 98px}
         <div class="panel-title"><strong>Планировка жилой зоны</strong><span>Расширение деревни</span></div>
         <div class="actions">
           <button class="action" onclick="act('secondHouse')"><span class="ico">⌂</span><b>Построить второй дом</b><small>7 древесины и 2 камня · ещё 2 места для жителей</small></button>
-          <button class="action" onclick="act('thirdHouse')"><span class="ico">⌂</span><b>Построить третий дом</b><small>9 древесины и 3 камня · ещё 2 места для жителей</small></button>
+          <button class="action" onclick="act('thirdHouse')"><span class="ico">⌂</span><b>Построить третий дом</b><small>9 древесины и 3 камня · ещё 2 места для жителей</small></button><button class="action" onclick="act('dwellingBlock')"><span class="ico">⌂</span><b>Расширить жилой квартал</b><small>8 древесины и 3 камня · ещё 4 места; можно строить несколько раз</small></button>
           <button class="action" onclick="act('yard')"><span class="ico">▦</span><b>Обустроить двор</b><small>3 древесины · место для хозяйственных работ</small></button>
           <button class="action" onclick="act('palisade')"><span class="ico">⚑</span><b>Поставить частокол</b><small>8 древесины и 2 камня · защита поселения</small></button>
           <button class="action" onclick="act('market')"><span class="ico">⚖</span><b>Построить рынок</b><small>8 древесины и 4 камня · торговля с соседями</small></button>
@@ -500,6 +500,7 @@ const baseState={
   treaties:{},
   secondHouse:false,
   thirdHouse:false,
+  dwellingBlocks:0,
   yard:false,
   palisade:false,
   npcSettlements:[
@@ -627,7 +628,7 @@ function developFamilies(){
     if(key>partnerKey)return;const a=allPeople().find(p=>p.key===key),b=allPeople().find(p=>p.key===partnerKey);if(!a||!b)return;
     const mother=a.gender==='female'?a:b, father=mother===a?b:a;
     const last=state.familyLastBirth[key]||state.familyLastBirth[partnerKey]||state.day;
-    const capacity=2+(state.hut?2:0)+(state.secondHouse?2:0)+(state.thirdHouse?2:0);
+    const capacity=2+(state.hut?2:0)+(state.secondHouse?2:0)+(state.thirdHouse?2:0)+(state.dwellingBlocks||0)*4;
     if(state.day-last>=270&&mother.age<42&&state.pop<capacity&&state.food>=state.pop*4&&state.day%30===0){
       const child=addChild([mother.key,father.key]);state.familyLastBirth[key]=state.day;state.familyLastBirth[partnerKey]=state.day;
       log('В семье '+mother.name+' и '+father.name+' родился ребёнок — '+child.name+'. Началось новое поколение.');discover('В поселении родился первый ребёнок нового поколения.');
@@ -814,8 +815,8 @@ function render(){
   $('stageLabel').textContent=stageName();
   $('settlementPill').textContent='День '+state.day;
   $('campType').textContent=stageName();
-  const capacity=2+(state.hut?2:0)+(state.secondHouse?2:0)+(state.thirdHouse?2:0);
-  $('housing').textContent=(state.hut?1:0)+(state.secondHouse?1:0)+(state.thirdHouse?1:0)+' дома · '+capacity+' мест';
+  const capacity=2+(state.hut?2:0)+(state.secondHouse?2:0)+(state.thirdHouse?2:0)+(state.dwellingBlocks||0)*4;
+  $('housing').textContent=(state.hut?1:0)+(state.secondHouse?1:0)+(state.thirdHouse?1:0)+(state.dwellingBlocks||0)+' жилых строения · '+capacity+' мест';
   $('foodDays').textContent=Math.max(0,Math.floor(state.food/2))+' дней';
   $('nextGoal').textContent=nextGoal();
   $('peopleCount').textContent=state.pop+' жителей';
@@ -988,6 +989,8 @@ function act(type){
       if(!state.hut){msg='Сначала построй первую отдельную хижину.';break;}
       if(state.wood<7||state.stone<2){msg='Для второго дома нужно 7 древесины и 2 камня.';break;}
       state.wood-=7;state.stone-=2;state.secondHouse=true;discover('Построен второй жилой дом. В поселении появилось место для двух новых жителей.');msg='Построен второй жилой дом.';break;
+    case 'dwellingBlock':
+      {const costWood=8+(state.dwellingBlocks||0)*3,costStone=3+(state.dwellingBlocks||0);if(state.wood<costWood||state.stone<costStone){msg='Для нового жилого квартала нужно '+costWood+' древесины и '+costStone+' камня.';break;}state.wood-=costWood;state.stone-=costStone;state.dwellingBlocks=(state.dwellingBlocks||0)+1;discover('Поселение расширило жилую зону: новый квартал рассчитан ещё на четыре человека.');msg='Жилой квартал построен. Вместимость поселения увеличена на 4 места.';break;}
     case 'thirdHouse':
       if(state.thirdHouse){msg='Третий дом уже построен.';break;}
       if(!state.secondHouse){msg='Сначала нужен второй дом.';break;}
@@ -1246,21 +1249,21 @@ function nextDay(){
     state.food+=1;
     log('Благодаря очагу часть запасов была приготовлена эффективнее: +1 пища.');
   }
-  const housingCapacity=2+(state.hut?2:0)+(state.secondHouse?2:0)+(state.thirdHouse?2:0);
+  const housingCapacity=2+(state.hut?2:0)+(state.secondHouse?2:0)+(state.thirdHouse?2:0)+(state.dwellingBlocks||0)*4;
   if(state.day>=6 && state.food>=14 && state.hut && state.pop===2){
     state.pop=3;
     while(allPeople().length<state.pop)addResident();
     state.jobs=['Обустраивает новое место','Следит за огородом','Осматривает окрестности'];
     log('К общине примкнул одинокий странник, заметив устойчивое поселение у реки.');
     discover('Сильный костёр и новая хижина делают поселение заметным для других людей.');
-  } else if(state.pop>=3 && state.pop<housingCapacity && state.food>=state.pop*5 && state.day%8===0){
+  } else if(state.pop>=3 && state.pop<housingCapacity && state.food>=Math.max(8,state.pop*1.5) && state.day%12===0){
     state.pop+=1;
     addResident();
-    log('К поселению присоединился новый переселенец. Свободное жильё и запасы позволили принять ещё одного человека.');
-    discover('Община смогла принять нового жителя благодаря свободному месту и устойчивым запасам.');
-  } else {
-    log('Наступил '+season+'. Люди пережили ещё один день и продолжили укреплять долину под своё будущее поселение.');
-  }
+    log('В поселение прибыл новый переселенец. Свободное жильё и продовольствие позволили принять нового жителя.');
+    discover('Община смогла принять нового жителя благодаря свободному жилью и продовольствию.');
+  } else if(state.pop>=housingCapacity && state.day%30===0){log('Приток переселенцев сдерживается: в жилой зоне больше нет свободных мест. Построй новый жилой квартал.');}
+  else if(state.pop<housingCapacity && state.day%12===0 && state.food<Math.max(8,state.pop*1.5)){log('Путники пока обходят поселение: запасов пищи недостаточно, чтобы принять новых жителей.');}
+  else {log('Наступил '+season+'. Люди пережили ещё один день и продолжили укреплять долину под своё будущее поселение.');}
   render();
 }
 
