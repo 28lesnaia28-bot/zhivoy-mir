@@ -289,6 +289,7 @@ main{flex:1;padding:16px 14px 98px}
         <div id="npcList"></div>
         <div class="helper">Разведчики могут наладить первые контакты. После знакомства станут доступны обмен ресурсами и дипломатические предложения.</div>
         <div class="helper">Новые группы будут возникать постепенно. Каждая начинает с малой стоянки, затем сама добывает пищу, строит жилища и проходит путь к деревне. Это пока локальная симуляция NPC, не реальные игроки.</div>
+        <div class="panel" style="margin-top:14px;background:linear-gradient(145deg,#252c24,#151c17)"><div class="panel-title"><strong>Дипломатические отношения</strong><span>Доверие и договоры</span></div><div class="statgrid"><div class="stat"><small>Влияние общины</small><b id="influenceValue">0</b></div><div class="stat"><small>Активные договоры</small><b id="treatyCount">0</b></div></div><div id="diplomacyList"></div><div class="helper">Доверие растёт со временем и после обменов. Договоры ограничены сроком и требуют ресурсов. Это пока дипломатия с локальными NPC, не с реальными игроками.</div></div>
       </div>
     </section>
 
@@ -319,6 +320,9 @@ main{flex:1;padding:16px 14px 98px}
           <button class="action" onclick="act('thirdHouse')"><span class="ico">⌂</span><b>Построить третий дом</b><small>9 древесины и 3 камня · ещё 2 места для жителей</small></button>
           <button class="action" onclick="act('yard')"><span class="ico">▦</span><b>Обустроить двор</b><small>3 древесины · место для хозяйственных работ</small></button>
           <button class="action" onclick="act('palisade')"><span class="ico">⚑</span><b>Поставить частокол</b><small>8 древесины и 2 камня · защита поселения</small></button>
+          <button class="action" onclick="act('market')"><span class="ico">⚖</span><b>Построить рынок</b><small>8 древесины и 4 камня · торговля с соседями</small></button>
+          <button class="action" onclick="act('meetingHall')"><span class="ico">⌂</span><b>Построить дом собраний</b><small>6 древесины и 4 камня · управление общиной</small></button>
+          <button class="action" onclick="act('watchtower')"><span class="ico">♜</span><b>Построить дозорную башню</b><small>5 древесины и 3 камня · наблюдение за долиной</small></button>
         </div>
         <div class="helper">Каждый новый дом увеличивает вместимость поселения. Двор и частокол меняют облик деревни и открывают следующий уровень развития.</div>
       </div>
@@ -435,6 +439,11 @@ const baseState={
   hunting:false,
   fishing:false,
   herbHut:false,
+  market:false,
+  meetingHall:false,
+  watchtower:false,
+  influence:0,
+  treaties:{},
   secondHouse:false,
   thirdHouse:false,
   yard:false,
@@ -532,7 +541,8 @@ function discover(msg){if(!state.discoveries.includes(msg)){state.discoveries.un
 function seasonName(day){const cycle=(day-1)%360; if(cycle<90)return 'Весна'; if(cycle<180)return 'Лето'; if(cycle<270)return 'Осень'; return 'Зима';}
 function stageName(){
   const score=(state.shelter?1:0)+(state.hearth?1:0)+(state.field?1:0)+(state.tools?1:0)+(state.hut?1:0)+(state.pen?1:0)+(state.workshop?1:0)+(state.well?1:0);
-  const infrastructure=[state.storehouse,state.granary,state.road,state.hunting,state.fishing,state.herbHut].filter(Boolean).length;
+  const infrastructure=[state.storehouse,state.granary,state.road,state.hunting,state.fishing,state.herbHut,state.market,state.meetingHall,state.watchtower].filter(Boolean).length;
+  if(score>=8 && infrastructure>=5 && state.pop>=7 && state.thirdHouse && state.market && state.meetingHall && state.road) return 'Торговый посёлок';
   if(score>=6 && infrastructure>=3 && state.pop>=4 && state.secondHouse) return 'Малая деревня';
   if(score>=4 || infrastructure>=2) return 'Постоянное поселение';
   if(score>=3) return 'Укреплённая стоянка';
@@ -685,6 +695,9 @@ function render(){
   $('npcCount').textContent=settlements.length+' поселений';
   $('npcList').innerHTML=settlements.map(n=>{const known=!!(state.contacts||{})[n.id];return `<article class="npc-settlement"><div class="npc-top"><b>${n.name}</b><span class="npc-stage">${known?'Контакт установлен':(n.relation||'Неизвестны')}</span></div><div class="npc-meta">${n.population} жителей · основано в день ${n.foundedDay||1} · занятие: ${n.focus||'Освоение местности'} · запасы: пища ${n.food||0}, древесина ${n.wood||0}, камень ${n.stone||0}</div><div class="npc-buildings">${(n.buildings||[]).length?(n.buildings||[]).map(b=>'<span>'+b+'</span>').join(''):'<span>Пока без постоянных построек</span>'}</div><div class="npc-last">${n.last||'Группа осматривает местность'}</div><div class="actions">${known?`<button class="action" onclick="tradeWithSettlement('${n.id}','foodWood')">3 пищи → 2 древесины</button><button class="action" onclick="tradeWithSettlement('${n.id}','woodStone')">3 древесины → 2 камня</button>`:`<button class="action" onclick="contactSettlement('${n.id}')">Отправить посольство</button>`}</div></article>`;}).join('');
   $('npcMapPins').innerHTML=settlements.map(n=>`<div class="npc-map-pin" style="left:${n.x||50}%;top:${n.y||50}%"><i></i>${n.name}</div>`).join('');
+  const entries=Object.entries(state.treaties||{}).flatMap(([id,t])=>Object.keys(t||{}).map(k=>({id,k,v:t[k]})));
+  $('influenceValue').textContent=state.influence||0;$('treatyCount').textContent=entries.length;
+  $('diplomacyList').innerHTML=settlements.filter(n=>(state.contacts||{})[n.id]).map(n=>{const c=state.contacts[n.id],t=(state.treaties||{})[n.id]||{},labels=[];if(t.nonAggression)labels.push('Ненападение до дня '+t.nonAggression.until);if(t.tradeRoute)labels.push('Торговый путь: караван раз в 5 дней');if(t.cooperation)labels.push('Совместные работы до дня '+t.cooperation.until);return '<div class="npc-settlement"><div class="npc-top"><b>'+n.name+'</b><span class="npc-stage">Доверие '+(c.trust||1)+'/5</span></div><div class="npc-meta">'+(labels.join(' · ')||'Пока действует только знакомство')+'</div><div class="actions"><button class="action" onclick="proposeDiplomacy(\''+n.id+'\',\'pact\')"><b>Договор о ненападении</b><small>30 дней · доверие от 2</small></button><button class="action" onclick="proposeDiplomacy(\''+n.id+'\',\'route\')"><b>Открыть торговый путь</b><small>Нужны рынок, дорога и 2 древесины</small></button><button class="action" onclick="proposeDiplomacy(\''+n.id+'\',\'cooperation\')"><b>Совместные работы</b><small>20 дней · 4 жителя · доверие от 3</small></button></div></div>';}).join('')||'<div class="helper">Сначала отправь посольство к одному из соседей.</div>';
 
   $('buildingList').innerHTML=buildingItems().map(item=>`<div class="activity"><div class="portrait">${item[0]}</div><div class="info"><b>${item[1]}</b><small>${item[2]}</small></div><span class="status">${item[3]}</span></div>`).join('');
   const village=$('dynamicVillage');
@@ -733,7 +746,7 @@ function contactSettlement(id){
   if((state.contacts||{})[id]){showToast('Контакт уже установлен.');return;}
   if(state.day<5){showToast('Нужно провести ещё несколько дней в долине.');return;}
   if(!state.road&&!Object.values(state.assignments||{}).includes('Разведчик')){showToast('Построй дорогу или назначь жителя разведчиком.');return;}
-  state.contacts=state.contacts||{};state.contacts[id]={since:state.day,status:'Знакомство',trust:1};n.relation='Знакомы';
+  state.contacts=state.contacts||{};state.contacts[id]={since:state.day,status:'Знакомство',trust:1};state.treaties=state.treaties||{};n.relation='Знакомы';
   log('Посольство достигло поселения «'+n.name+'». Жители обменялись сведениями о долине и признали соседство.');discover('Установлен первый контакт с общиной «'+n.name+'». Теперь возможен мирный обмен ресурсами.');render();showToast('Контакт с «'+n.name+'» установлен.');
 }
 function tradeWithSettlement(id,kind){
@@ -745,7 +758,15 @@ function tradeWithSettlement(id,kind){
     if(state.wood<3){showToast('Нужно не менее 3 древесины.');return;}if((n.stone||0)<2){showToast('У соседей недостаточно камня.');return;}
     state.wood-=3;n.stone-=2;state.stone+=2;n.wood=(n.wood||0)+3;
   }
-  state.tradeHistory=state.tradeHistory||[];state.tradeHistory.unshift('День '+state.day+': обмен с поселением «'+n.name+'».');log('Состоялся обмен с поселением «'+n.name+'».');render();showToast('Обмен завершён.');
+  state.tradeHistory=state.tradeHistory||[];state.tradeHistory.unshift('День '+state.day+': обмен с поселением «'+n.name+'».');const c=state.contacts[id];c.trust=Math.min(5,(c.trust||1)+1);log('Состоялся обмен с поселением «'+n.name+'». Доверие выросло.');render();showToast('Обмен завершён.');
+}
+function proposeDiplomacy(id,kind){
+  const n=(state.npcSettlements||[]).find(x=>x.id===id),c=(state.contacts||{})[id];if(!n||!c)return;
+  state.treaties=state.treaties||{};const t=state.treaties[id]||{};const trust=c.trust||1;
+  if(kind==='pact'){if(t.nonAggression){showToast('Договор уже действует.');return;}if(trust<2){showToast('Нужно доверие 2: поддерживай контакт или торгуй.');return;}t.nonAggression={since:state.day,until:state.day+30};c.trust=Math.min(5,trust+1);n.relation='Дружественные соседи';log('С «'+n.name+'» заключён договор о ненападении на 30 дней.');showToast('Договор о ненападении заключён.');}
+  else if(kind==='route'){if(t.tradeRoute){showToast('Торговый путь уже действует.');return;}if(!state.road||!state.market){showToast('Нужны дорога и рынок.');return;}if(trust<2){showToast('Нужно доверие 2: сначала укрепи отношения.');return;}if(state.wood<2){showToast('Нужно 2 древесины.');return;}state.wood-=2;t.tradeRoute={since:state.day,lastDelivery:state.day};c.trust=Math.min(5,trust+1);log('Открыт торговый путь к «'+n.name+'». Раз в пять дней караван меняет 1 пищу на 1 древесину.');showToast('Торговый путь открыт.');}
+  else if(kind==='cooperation'){if(t.cooperation){showToast('Соглашение уже действует.');return;}if(state.pop<4||trust<3){showToast('Нужно 4 жителя и доверие 3.');return;}if(state.food<3||state.wood<2){showToast('Нужно 3 пищи и 2 древесины.');return;}state.food-=3;state.wood-=2;t.cooperation={since:state.day,until:state.day+20};state.influence=(state.influence||0)+2;c.trust=Math.min(5,trust+1);log('Заключено соглашение о совместных работах с «'+n.name+'» на 20 дней. Влияние +2.');showToast('Соглашение заключено.');}
+  state.treaties[id]=t;render();
 }
 function assignRole(personKey,job){
   if(!jobOptions.includes(job))return;
@@ -833,6 +854,12 @@ function act(type){
       if(state.herbHut){msg='Дом травника уже построен.';break;}
       if(state.wood<3){msg='Для дома травника нужно 3 древесины.';break;}
       state.wood-=3;state.herbHut=true;discover('Появилось место для сушки и хранения целебных трав.');msg='Построен дом травника.';break;
+    case 'market':
+      if(state.market){msg='Рынок уже построен.';break;}if(state.wood<8||state.stone<4){msg='Для рынка нужно 8 древесины и 4 камня.';break;}state.wood-=8;state.stone-=4;state.market=true;discover('На перекрёстке троп устроено место обмена. Общине становится проще вести регулярную торговлю.');msg='Построен первый рынок.';break;
+    case 'meetingHall':
+      if(state.meetingHall){msg='Дом собраний уже построен.';break;}if(state.wood<6||state.stone<4){msg='Для дома собраний нужно 6 древесины и 4 камня.';break;}state.wood-=6;state.stone-=4;state.meetingHall=true;discover('Появился дом собраний — жители получили постоянное место для общих решений.');msg='Построен дом собраний.';break;
+    case 'watchtower':
+      if(state.watchtower){msg='Дозорная башня уже построена.';break;}if(state.wood<5||state.stone<3){msg='Для башни нужно 5 древесины и 3 камня.';break;}state.wood-=5;state.stone-=3;state.watchtower=true;discover('Над долиной поднялась дозорная башня, с которой видны дальние тропы.');msg='Построена дозорная башня.';break;
     case 'workshop':
       if(state.workshop){msg='Навес мастера уже построен.'; break;}
       if(state.wood<4||state.stone<3){msg='Для навеса мастера нужно 4 древесины и 3 камня.'; break;}
@@ -862,6 +889,12 @@ function advanceNpcWorld(){
     n.food=Math.max(0,(n.food||0)-Math.max(1,Math.ceil(n.population/7)));
     n.progress=(n.progress||0)+1;
     n.buildings=n.buildings||[];
+    const contact=(state.contacts||{})[n.id],treaty=(state.treaties||{})[n.id]||{};
+    if(contact&&state.day%4===0)contact.trust=Math.min(5,(contact.trust||1)+1);
+    if(treaty.tradeRoute&&state.day%5===0&&state.food>0&&(n.wood||0)>0){state.food-=1;n.wood-=1;state.wood+=1;treaty.tradeRoute.lastDelivery=state.day;log('Караван из «'+n.name+'» доставил древесину в обмен на пищу.');}
+    if(treaty.cooperation&&treaty.cooperation.until<state.day){delete treaty.cooperation;log('Соглашение о совместных работах с «'+n.name+'» завершилось.');}
+    if(treaty.nonAggression&&treaty.nonAggression.until<state.day){delete treaty.nonAggression;n.relation='Знакомы';log('Договор о ненападении с «'+n.name+'» завершился.');}
+    state.treaties[n.id]=treaty;
     if(n.food<=2){
       n.focus='Поиск пищи';
       n.food+=2;
