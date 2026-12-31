@@ -127,6 +127,7 @@ main{flex:1;padding:16px 14px 98px}
 .npc-buildings{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
 .npc-buildings span{font-size:9px;color:#d9d0b9;background:#202b22;border:1px solid #465443;border-radius:999px;padding:3px 6px}
 .npc-last{font-size:10px;color:#d0c6ae;margin-top:6px;font-style:italic}
+.migration-event{padding:9px 0;border-top:1px solid rgba(87,100,85,.28)}.migration-event:first-child{border-top:0;padding-top:0}.migration-event b{display:block;font-size:11px;color:#e5d3ad}.migration-event small{display:block;color:#aeb8a5;font-size:10px;line-height:1.45;margin-top:3px}
 .action{min-height:82px;padding:13px;border-color:#53644f;background:linear-gradient(145deg,#29372c 0%,#1b241e 72%);transition:transform .15s,border-color .15s}
 .action:active{border-color:#c3a16a}
 
@@ -291,6 +292,7 @@ main{flex:1;padding:16px 14px 98px}
       <div class="panel">
         <div class="panel-title"><strong>Поселения долины</strong><span id="npcCount">2 общины</span></div>
         <div id="npcList"></div>
+        <div class="panel" style="margin-top:12px;background:linear-gradient(145deg,#222d24,#141c17)"><div class="panel-title"><strong>Переселения и новые общины</strong><span id="migrationCount">Нет событий</span></div><div id="migrationList"><div class="helper">Здесь будут появляться сведения о переселениях, расколах и новых поселениях.</div></div></div>
         <div class="helper">Разведчики могут наладить первые контакты. После знакомства станут доступны обмен ресурсами и дипломатические предложения.</div>
         <div class="helper">Новые группы будут возникать постепенно. Каждая начинает с малой стоянки, затем сама добывает пищу, строит жилища и проходит путь к деревне. Это пока локальная симуляция NPC, не реальные игроки.</div>
         <div class="panel" style="margin-top:14px;background:linear-gradient(145deg,#252c24,#151c17)"><div class="panel-title"><strong>Дипломатические отношения</strong><span>Доверие и договоры</span></div><div class="statgrid"><div class="stat"><small>Влияние общины</small><b id="influenceValue">0</b></div><div class="stat"><small>Активные договоры</small><b id="treatyCount">0</b></div></div><div id="diplomacyList"></div><div class="helper">Доверие растёт со временем и после обменов. Договоры ограничены сроком и требуют ресурсов. Это пока дипломатия с локальными NPC, не с реальными игроками.</div></div>
@@ -546,6 +548,7 @@ try{
 }catch(e){}
 state.extraResidents=(state.extraResidents||[]).map((p,i)=>({...p,gender:p.gender||(i%2===0?'female':'male')}));
 state.familyBonds=state.familyBonds||{};state.familyLastBirth=state.familyLastBirth||{};state.jobExperience=state.jobExperience||{};
+state.npcMigrationEvents=state.npcMigrationEvents||[];state.npcSequence=state.npcSequence||0;
 state.npcSettlements=(state.npcSettlements||baseState.npcSettlements).map((n,i)=>({
   x:[24,78,15,62,88,39,70,10,53][i]||((i*17+23)%90+5),
   y:[39,58,68,24,43,78,12,51,86][i]||((i*23+19)%82+8),
@@ -814,6 +817,7 @@ function render(){
   $('forecast').textContent=forecastText();
   const settlements=state.npcSettlements||[];
   $('npcCount').textContent=settlements.length+' поселений';
+  const migrationEvents=state.npcMigrationEvents||[];$('migrationCount').textContent=migrationEvents.length?migrationEvents.length+' событий':'Нет событий';$('migrationList').innerHTML=migrationEvents.slice(0,6).map(e=>'<div class="migration-event"><b>День '+e.day+' · '+e.title+'</b><small>'+e.detail+'</small></div>').join('')||'<div class="helper">Мир пока спокоен. Переселения начнутся при росте общин или нехватке ресурсов.</div>';
   $('npcList').innerHTML=settlements.map(n=>{const known=!!(state.contacts||{})[n.id];return `<article class="npc-settlement"><div class="npc-top"><b>${n.name}</b><span class="npc-stage">${known?'Контакт установлен':(n.relation||'Неизвестны')}</span></div><div class="npc-meta">${n.population} жителей · основано в день ${n.foundedDay||1} · занятие: ${n.focus||'Освоение местности'} · запасы: пища ${n.food||0}, древесина ${n.wood||0}, камень ${n.stone||0}</div><div class="npc-buildings">${(n.buildings||[]).length?(n.buildings||[]).map(b=>'<span>'+b+'</span>').join(''):'<span>Пока без постоянных построек</span>'}</div><div class="npc-last">${n.last||'Группа осматривает местность'}</div><div class="actions">${known?`<button class="action" onclick="tradeWithSettlement('${n.id}','foodWood')">3 пищи → 2 древесины</button><button class="action" onclick="tradeWithSettlement('${n.id}','woodStone')">3 древесины → 2 камня</button>`:`<button class="action" onclick="contactSettlement('${n.id}')">Отправить посольство</button>`}</div></article>`;}).join('');
   $('npcMapPins').innerHTML=settlements.map(n=>`<div class="npc-map-pin" style="left:${n.x||50}%;top:${n.y||50}%"><i></i>${n.name}</div>`).join('');
   const territorySvg=$('territoryLayer');
@@ -1037,7 +1041,7 @@ const npcFoundingWaves=[
 ];
 function foundNpcSettlements(){
   const wave=npcFoundingWaves.find(w=>state.day>=w.day&&!(state.npcSettlements||[]).some(n=>n.id===w.id));
-  if(!wave||(state.npcSettlements||[]).length>=9)return;
+  if(!wave||(state.npcSettlements||[]).length>=16)return;
   const n={...wave,population:2,stage:'Кочевая группа',food:5,wood:0,stone:0,progress:0,buildings:[],foundedDay:state.day,last:'Две семьи остановились у воды и развели первый костёр',relation:'Неизвестны'};
   state.npcSettlements.push(n);
   log('В долине появилась новая группа: «'+n.name+'». Пока это лишь несколько людей у временного костра.');
@@ -1054,10 +1058,12 @@ function advanceNpcWorld(){
     if(treaty.nonAggression&&treaty.nonAggression.until<state.day){delete treaty.nonAggression;n.relation='Знакомы';log('Договор о ненападении с «'+n.name+'» завершился.');}
     state.treaties[n.id]=treaty;
     if(n.food<=2){
+      n.shortageDays=(n.shortageDays||0)+1;
       n.focus='Поиск пищи';
       n.food+=2;
       n.last='Запасы на исходе: люди собирают коренья и ищут рыбу';
     }else{
+      n.shortageDays=0;
       const work=(state.day+i)%4;
       if(work===0){n.food+=2;n.focus='Собирательство';n.last='Собрали сезонные растения и пополнили запасы';}
       else if(work===1){n.wood=(n.wood||0)+1;n.focus='Заготовка древесины';n.last='Заготовили жерди и хворост для будущих укрытий';}
@@ -1108,6 +1114,42 @@ function advanceNpcWorld(){
     }
   });
 }
+function processNpcMigrations(){
+  state.npcMigrationEvents=state.npcMigrationEvents||[];
+  state.npcSequence=state.npcSequence||0;
+  const settlements=state.npcSettlements||[];
+  const record=(title,detail)=>{state.npcMigrationEvents.unshift({day:state.day,title,detail});if(state.npcMigrationEvents.length>20)state.npcMigrationEvents.pop();log(title+': '+detail);};
+  const createOffshoot=(parent,count,kind)=>{
+    if(settlements.length>=16||parent.population-count<4)return false;
+    state.npcSequence+=1;
+    const seq=state.npcSequence;
+    const names=['Малая заводь','Нижний луг','Сосновая слобода','Тихий перевоз','Ключевой стан','Дальний мыс','Речной лог','Сухая поляна'];
+    const angle=((state.day*37+seq*71)%360)*Math.PI/180;
+    const distance=kind==='split'?15:11;
+    const x=Math.max(5,Math.min(95,(Number(parent.x)||50)+Math.cos(angle)*distance));
+    const y=Math.max(7,Math.min(93,(Number(parent.y)||50)+Math.sin(angle)*distance));
+    parent.population-=count;
+    parent.hasSplit=kind==='split'?true:(parent.hasSplit||false);
+    parent.migrationCooldown=state.day+18;
+    parent.last=kind==='split'?'Часть семей основала отдельное поселение неподалёку':'Несколько семей покинули общину в поисках новых земель';
+    const child={id:'migration-'+seq,name:names[(seq-1)%names.length],x,y,population:count,stage:'Кочевая группа',food:5,wood:1,stone:0,progress:0,buildings:[],foundedDay:state.day,last:'Переселенцы выбрали место у воды и устроили временную стоянку',relation:'Неизвестны',parentId:parent.id,shortageDays:0};
+    settlements.push(child);
+    record(kind==='split'?'Разделение общины':'Переселение семей','«'+parent.name+'» — '+count+' жителей основали «'+child.name+'».');
+    return true;
+  };
+  settlements.slice().forEach(n=>{
+    if((n.shortageDays||0)>=3&&n.population>=10&&state.day>=(n.migrationCooldown||0)&&state.day%3===0){
+      const group=Math.min(3,Math.max(2,Math.floor(n.population*.12)));
+      createOffshoot(n,group,'migration');
+    }else if((n.shortageDays||0)>=6&&state.day%7===0&&n.population>4){
+      n.population-=1;n.last='Из-за затяжной нехватки пищи община потеряла одного жителя';
+      record('Тяжёлый голод','В «'+n.name+'» население сократилось: запасов не хватило пережить трудный период.');
+    }
+    if(!n.hasSplit&&n.population>=28&&n.progress>=55&&n.food>=10&&(n.buildings||[]).includes('Совет старейшин')&&state.day>=(n.migrationCooldown||0)){
+      createOffshoot(n,4,'split');
+    }
+  });
+}
 function applyDailyWork(){
   const assignments=state.assignments||{};
   const counts={};
@@ -1146,6 +1188,7 @@ function nextDay(){
   developFamilies();
   foundNpcSettlements();
   advanceNpcWorld();
+  processNpcMigrations();
   applyDailyWork();
   const baseNeed=Math.max(1,Math.ceil(state.pop*0.65));
   const winterNeed=seasonName(state.day)==='Зима'?Math.max(0,Math.ceil(state.pop*(state.hearth?0.1:0.25))):0;
