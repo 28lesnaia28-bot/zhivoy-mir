@@ -457,6 +457,9 @@ const baseState={
   jobs:['Осматривает долину','Укрепляет стоянку'],
   assignments:{eran:'Строитель',mira:'Собиратель',ilan:'Земледелец'},
   extraResidents:[],
+  familyBonds:{},
+  familyLastBirth:{},
+  jobExperience:{},
   grain:0,
   boards:0,
   flour:0,
@@ -482,19 +485,19 @@ state.npcSettlements=(state.npcSettlements||baseState.npcSettlements).map((n,i)=
 
 const people=[
   {
-    key:'eran',name:'Эран',age:27,role:'основатель общины',skill:'заготовка древесины',
+    key:'eran',name:'Эран',age:27,gender:'male',role:'основатель общины',skill:'заготовка древесины',
     tags:['Практичный','Сильный','Осторожный'],
     summary:'Берёт на себя тяжёлую работу, быстро замечает полезный лес и держит в порядке инструменты.',
     today:'ищет материалы и укрепляет лагерь'
   },
   {
-    key:'mira',name:'Мира',age:24,role:'хранительница припасов',skill:'наблюдение за природой',
+    key:'mira',name:'Мира',age:24,gender:'female',role:'хранительница припасов',skill:'наблюдение за природой',
     tags:['Внимательная','Собирает растения','Планирует'],
     summary:'Следит за запасами, изучает сезонные растения и первой замечает, где можно разбить огород.',
     today:'изучает растения и распределяет запасы'
   },
   {
-    key:'ilan',name:'Илан',age:22,role:'новый житель общины',skill:'уход за землёй и посевами',
+    key:'ilan',name:'Илан',age:22,gender:'male',role:'новый житель общины',skill:'уход за землёй и посевами',
     tags:['Трудолюбивый','Спокойный','Наблюдательный'],
     summary:'Пришёл к стоянке в поисках безопасного места. Учится жить в общине и помогает наладить постоянное хозяйство.',
     today:'осматривает землю возле стоянки'
@@ -509,16 +512,46 @@ function addResident(){
   const name=residentNames[index%residentNames.length]+(index>=residentNames.length?' '+(Math.floor(index/residentNames.length)+1):'');
   const key='settler'+(index+1);
   const skill=residentSkills[index%residentSkills.length];
-  state.extraResidents.push({key,name,age:19+(index*7)%27,role:'переселенец общины',skill,tags:['Новый житель','Осваивается'],summary:'Недавно присоединился к общине. Постепенно находит своё место в общем хозяйстве.',today:'осваивается в поселении'});
+  state.extraResidents.push({key,name,age:19+(index*7)%27,gender:index%2===0?'female':'male',role:'переселенец общины',skill,tags:['Новый житель','Осваивается'],summary:'Недавно присоединился к общине. Постепенно находит своё место в общем хозяйстве.',today:'осваивается в поселении'});
   state.assignments=state.assignments||{};state.assignments[key]=['Собиратель','Лесоруб','Земледелец','Каменщик'][index%4];
   return state.extraResidents[state.extraResidents.length-1];
+}
+function addChild(parentKeys){
+  state.extraResidents=state.extraResidents||[];const index=state.extraResidents.length;
+  const names=['Арен','Мила','Тор','Эна','Рен','Лира','Сорен','Иви'];
+  const key='settler'+(index+1),name=names[(state.day+index)%names.length];
+  state.extraResidents.push({key,name,age:0,gender:'child',role:'ребёнок общины',skill:'обучается жизни в поселении',tags:['Новое поколение','Растёт'],summary:'Родился в поселении и будет взрослеть вместе с общиной.',today:'под присмотром семьи',parents:parentKeys.slice()});
+  state.assignments=state.assignments||{};state.assignments[key]='Ученик';state.pop+=1;
+  return state.extraResidents[state.extraResidents.length-1];
+}
+function familyStatus(person){
+  const bonds=state.familyBonds||{};const partnerKey=bonds[person.key];
+  if(partnerKey){const partner=allPeople().find(p=>p.key===partnerKey);return partner?'Семья: '+partner.name:'Семейная связь';}
+  if(person.parents&&person.parents.length){const parents=person.parents.map(k=>allPeople().find(p=>p.key===k)?.name).filter(Boolean);return 'Ребёнок: '+parents.join(' и ');}
+  return person.age<18?'Растёт в общине':'Не состоит в семейном союзе';
+}
+function developFamilies(){
+  state.familyBonds=state.familyBonds||{};state.familyLastBirth=state.familyLastBirth||{};
+  const adults=allPeople().slice(0,state.pop).filter(p=>p.age>=18&&p.gender!=='child'&&!state.familyBonds[p.key]);
+  const men=adults.filter(p=>p.gender==='male'),women=adults.filter(p=>p.gender==='female');
+  if(state.pop>=4&&men.length&&women.length&&state.day%30===0){const a=men[0],b=women[0];state.familyBonds[a.key]=b.key;state.familyBonds[b.key]=a.key;log('Э'+a.name+' и '+b.name+' решили вести общее хозяйство и создать семью.');discover('В общине возникла первая семейная ячейка — основа будущих поколений.');}
+  Object.entries(state.familyBonds).forEach(([key,partnerKey])=>{
+    if(key>partnerKey)return;const a=allPeople().find(p=>p.key===key),b=allPeople().find(p=>p.key===partnerKey);if(!a||!b)return;
+    const mother=a.gender==='female'?a:b, father=mother===a?b:a;
+    const last=state.familyLastBirth[key]||state.familyLastBirth[partnerKey]||state.day;
+    const capacity=2+(state.hut?2:0)+(state.secondHouse?2:0)+(state.thirdHouse?2:0);
+    if(state.day-last>=270&&mother.age<42&&state.pop<capacity&&state.food>=state.pop*4&&state.day%30===0){
+      const child=addChild([mother.key,father.key]);state.familyLastBirth[key]=state.day;state.familyLastBirth[partnerKey]=state.day;
+      log('В семье '+mother.name+' и '+father.name+' родился ребёнок — '+child.name+'. Началось новое поколение.');discover('В поселении родился первый ребёнок нового поколения.');
+    }
+  });
 }
 function householdFor(index){
   if(index<2)return 'Общее укрытие';
   const home=Math.floor((index-2)/2)+1;
   return home===1?'Первая хижина':home===2?'Второй дом':home===3?'Третий дом':'Нужно новое жильё';
 }
-const jobOptions=['Собиратель','Земледелец','Лесоруб','Каменщик','Строитель','Ремесленник','Разведчик','Хранитель запасов','Мельник','Пекарь'];
+const jobOptions=['Собиратель','Земледелец','Лесоруб','Каменщик','Строитель','Ремесленник','Разведчик','Хранитель запасов','Мельник','Пекарь','Ученик'];
 const jobDescriptions={
   'Собиратель':'Ищет съедобные растения и пополняет запасы пищи.',
   'Земледелец':'Ухаживает за грядками и помогает получать урожай.',
@@ -721,8 +754,9 @@ function render(){
   const visiblePeople=allPeople().slice(0,state.pop);
   $('peopleList').innerHTML=`<p class="people-intro">У каждого жителя есть собственная роль. Назначай занятия — община будет распределять силы между пищей, материалами, строительством и изучением долины.</p><div class="people-grid">${visiblePeople.map((p,i)=>{
     const job=(state.assignments||{})[p.key]||['Строитель','Собиратель','Земледелец'][i%3];
-    const today=jobDescriptions[job]||p.today;
-    return `<article class="person-card"><div class="person-art">${personPortrait(p.key)}</div><div class="person-meta"><div class="person-sub">${i===0?'Основатель':i===1?'Хранительница общины':'Новый житель'}</div><h3>${p.name}</h3><p>${p.age} лет · ${p.role}</p><p>${p.summary}</p><p class="person-output">Жильё: ${householdFor(i)}</p><div class="person-tags"><span>${p.skill}</span>${p.tags.map(t=>`<span>${t}</span>`).join('')}</div><div class="person-assignment"><label for="job-${p.key}">Назначение жителя</label><select id="job-${p.key}" onchange="assignRole('${p.key}',this.value)">${jobOptions.map(option=>`<option value="${option}" ${option===job?'selected':''}>${option}</option>`).join('')}</select></div><div class="person-condition">${today}</div></div></article>`;
+    const xp=(state.jobExperience||{})[p.key]||0;const mastery=1+Math.floor(xp/20);
+    const today=p.age<14?'Ребёнок: растёт и наблюдает за работой взрослых':(jobDescriptions[job]||p.today);
+    return `<article class="person-card"><div class="person-art">${personPortrait(p.key)}</div><div class="person-meta"><div class="person-sub">${i===0?'Основатель':i===1?'Хранительница общины':'Новый житель'}</div><h3>${p.name}</h3><p>${p.age} лет · ${p.role}</p><p>${p.summary}</p><p class="person-output">Жильё: ${householdFor(i)} · ${familyStatus(p)}</p><p class="person-output">Опыт профессии: ${xp} дней · мастерство ${mastery}</p><div class="person-tags"><span>${p.skill}</span>${p.tags.map(t=>`<span>${t}</span>`).join('')}</div><div class="person-assignment"><label for="job-${p.key}">Назначение жителя</label><select id="job-${p.key}" onchange="assignRole('${p.key}',this.value)">${jobOptions.filter(option=>p.age>=14||option==='Ученик').map(option=>`<option value="${option}" ${option===job?'selected':''}>${option}</option>`).join('')}</select></div><div class="person-condition">${today}</div></div></article>`;
   }).join('')}${state.pop>people.length?`<article class="person-card"><div class="person-art"><div style="height:100%;display:grid;place-items:center;font:64px Georgia;color:#e0c18b">♙</div></div><div class="person-meta"><div class="person-sub">Новые жители</div><h3>Ещё ${state.pop-people.length} человек</h3><p>Они уже входят в состав общины. Их имена и отдельные истории появятся по мере развития системы населения.</p></div></article>`:''}</div>`;
 
   const knowledge=knowledgeItems();
@@ -935,12 +969,13 @@ function advanceNpcWorld(){
 function applyDailyWork(){
   const assignments=state.assignments||{};
   const counts={};
-  allPeople().slice(0,state.pop).forEach(person=>{const job=assignments[person.key]||'Собиратель';counts[job]=(counts[job]||0)+1;});
+  state.jobExperience=state.jobExperience||{};
+  allPeople().slice(0,state.pop).filter(person=>person.age>=14).forEach(person=>{const job=assignments[person.key]||'Собиратель';counts[job]=(counts[job]||0)+1;state.jobExperience[person.key]=(state.jobExperience[person.key]||0)+1;});
   let notes=[];
-  if(counts['Собиратель']){const gain=counts['Собиратель'];state.food+=gain;notes.push('сборщики принесли +'+gain+' пищи');}
+  if(counts['Собиратель']){const gain=counts['Собиратель']+allPeople().slice(0,state.pop).filter(p=>(assignments[p.key]||'Собиратель')==='Собиратель'&&(state.jobExperience[p.key]||0)>=20).length;state.food+=gain;notes.push('сборщики принесли +'+gain+' пищи с учётом мастерства');}
   if(counts['Земледелец']&&state.field){const gain=counts['Земледелец'];state.food+=gain*2;notes.push('земледельцы принесли +'+gain*2+' пищи');}
-  if(counts['Лесоруб']){state.wood+=counts['Лесоруб'];notes.push('лесорубы заготовили +'+counts['Лесоруб']+' древесины');}
-  if(counts['Каменщик']){state.stone+=counts['Каменщик'];notes.push('каменщики добыли +'+counts['Каменщик']+' камня');}
+  if(counts['Лесоруб']){const gain=counts['Лесоруб']+allPeople().slice(0,state.pop).filter(p=>(assignments[p.key]||'')==='Лесоруб'&&(state.jobExperience[p.key]||0)>=20).length;state.wood+=gain;notes.push('лесорубы заготовили +'+gain+' древесины с учётом мастерства');}
+  if(counts['Каменщик']){const gain=counts['Каменщик']+allPeople().slice(0,state.pop).filter(p=>(assignments[p.key]||'')==='Каменщик'&&(state.jobExperience[p.key]||0)>=20).length;state.stone+=gain;notes.push('каменщики добыли +'+gain+' камня с учётом мастерства');}
   if(counts['Ремесленник']&&state.tools){notes.push('ремесленник обслужил инструменты');}
   if(counts['Ремесленник']&&state.workshop&&state.wood>=2){state.wood-=2;state.boards=(state.boards||0)+1;notes.push('мастерская изготовила +1 обработанную заготовку');}
   if(counts['Земледелец']&&state.grainField&&state.day%3===0){state.grain=(state.grain||0)+2;notes.push('зерновое поле дало +2 зерна');}
@@ -956,6 +991,8 @@ function applyDailyWork(){
 }
 function nextDay(){
   state.day+=1;
+  allPeople().slice(0,state.pop).forEach(p=>{if(state.day%360===0){p.age+=1;if(p.age===14)log(p.name+' достиг(ла) возраста обучения ремеслу и может получить взрослую профессию.');if(p.age===60)log(p.name+' вступил(а) в старший возраст и делится опытом с молодыми.');}});
+  developFamilies();
   foundNpcSettlements();
   advanceNpcWorld();
   applyDailyWork();
