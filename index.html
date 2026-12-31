@@ -891,7 +891,7 @@ function assignRole(personKey,job){
   const msg=(person?person.name:'Житель')+' теперь работает: '+job.toLowerCase()+'.';
   log(msg);render();showToast(msg);
 }
-function assignFamilyPlot(owner){state.familyPlots=state.familyPlots||{};if(state.familyPlots[owner]){showToast('Этот надел уже закреплён.');return;}if(Object.keys(state.familyPlots).length>=(state.claimedLand||1)){showToast('Сначала освой дополнительные земли.');return;}state.familyPlots[owner]=true;log('За домохозяйством «'+({house1:'Первая хижина',house2:'Второй дом',house3:'Третий дом'}[owner]||owner)+'» закреплён семейный надел.');render();showToast('Семейный надел закреплён.');}
+function assignFamilyPlot(owner){state.familyPlots=state.familyPlots||{};if(state.familyPlots[owner]){showToast('Этот надел уже закреплён.');return;}if(Object.keys(state.familyPlots).length>=(state.claimedLand||1)){showToast('Сначала освой дополнительные земли.');return;}const slot=Number(owner.replace('house',''));const eligible=allPeople().slice(0,state.pop).some((p,i)=>i>=2+(slot-1)*2&&i<4+(slot-1)*2&&p.age>=14);if(!eligible){showToast('Для семейного надела нужен взрослый житель в этом доме.');return;}state.familyPlots[owner]=true;log('За домохозяйством «'+({house1:'Первая хижина',house2:'Второй дом',house3:'Третий дом'}[owner]||owner)+'» закреплён семейный надел.');render();showToast('Семейный надел закреплён.');}
 function act(type){
   let msg='';
   switch(type){
