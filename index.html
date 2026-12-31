@@ -108,6 +108,11 @@ main{flex:1;padding:16px 14px 98px}
 .bar span{display:block;height:100%;background:linear-gradient(90deg,#9ab488,#6e8b66)}
 .toast{position:fixed;left:14px;right:14px;bottom:88px;z-index:40;max-width:740px;margin:auto;padding:12px 14px;border:1px solid #85734d;border-radius:12px;background:#1c261f;color:#eee6d2;box-shadow:0 12px 30px rgba(0,0,0,.5);font-size:13px;display:none}
 .helper{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+.panel .panel-title strong{letter-spacing:.01em}
+.actions{margin-top:4px}
+.action{min-height:82px;padding:13px;border-color:#53644f;background:linear-gradient(145deg,#29372c 0%,#1b241e 72%);transition:transform .15s,border-color .15s}
+.action:active{border-color:#c3a16a}
+
 .walk1{animation:walkA 7s linear infinite}.walk2{animation:walkB 8s linear infinite}.smoke{animation:smoke 5s ease-in-out infinite}.river-glow{animation:shine 6s ease-in-out infinite}.pulse{animation:pulse 2.8s ease-in-out infinite}
 @keyframes walkA{0%{transform:translateX(0)}50%{transform:translateX(18px)}100%{transform:translateX(0)}}
 @keyframes walkB{0%{transform:translateX(0)}50%{transform:translateX(-16px)}100%{transform:translateX(0)}}
@@ -262,6 +267,11 @@ main{flex:1;padding:16px 14px 98px}
         <div class="minicard"><strong>Главная цель</strong><small>Ближайшие 3 дня</small><b>Очаг и огород</b></div>
         <div class="minicard"><strong>Активность</strong><small>Сейчас в мире</small><b id="worldPulse">Мир растёт</b></div>
       </div>
+      <div class="panel">
+        <div class="panel-title"><strong>Другие общины долины</strong><span>Самостоятельная жизнь NPC</span></div>
+        <div id="npcList"></div>
+        <div class="helper">Эти общины развиваются независимо от твоих действий: добывают пищу, меняют численность, осваивают ремёсла и переходят к новым стадиям. Это локальная симуляция NPC, не реальные игроки.</div>
+      </div>
     </section>
 
     <section class="page" id="settlement">
@@ -280,24 +290,29 @@ main{flex:1;padding:16px 14px 98px}
         <div id="buildingList"></div>
       </div>
       <div class="panel">
-        <div class="panel-title"><strong>Решения на день</strong><span>Активные действия</span></div>
+        <div class="panel-title"><strong>Сбор и разведка</strong><span>Пополнение запасов и знания о долине</span></div>
         <div class="actions">
-          <button class="action" onclick="act('forage')"><span class="ico">♧</span><b>Собирать пищу</b><small>Коренья, ягоды, съедобные травы. +3 пищи</small></button>
-          <button class="action" onclick="act('wood')"><span class="ico">♣</span><b>Заготовить древесину</b><small>Сухостой, жерди и дрова. +2 древесины</small></button>
-          <button class="action" onclick="act('stone')"><span class="ico">◇</span><b>Собирать камень</b><small>Речной берег и осыпи. +2 камня</small></button>
-          <button class="action" onclick="act('seeds')"><span class="ico">❧</span><b>Изучить растения</b><small>Семена, клубни и травы. Открывает земледелие</small></button>
-          <button class="action" onclick="act('animals')"><span class="ico">♞</span><b>Наблюдать животных</b><small>Следы, тропы и водопой. Основа приручения</small></button>
-          <button class="action" onclick="act('tools')"><span class="ico">⚒</span><b>Сделать орудие</b><small>Нужно 2 камня и 1 древесина</small></button>
-          <button class="action" onclick="act('hearth')"><span class="ico">♨</span><b>Сложить очаг</b><small>Нужно 2 камня и 2 древесины</small></button>
-          <button class="action" onclick="act('field')"><span class="ico">⋔</span><b>Разметить огород</b><small>Нужно 1 исследование растений</small></button>
-          <button class="action" onclick="act('hut')"><span class="ico">⌂</span><b>Поставить хижину</b><small>Нужно 6 древесины и 2 камня</small></button>
-          <button class="action" onclick="act('pen')"><span class="ico">⌑</span><b>Сделать загон</b><small>Нужно 4 древесины</small></button>
-          <button class="action" onclick="act('well')"><span class="ico">◉</span><b>Обустроить колодец</b><small>Нужно 5 камней и 2 древесины</small></button>
-          <button class="action" onclick="act('workshop')"><span class="ico">⛏</span><b>Навес мастера</b><small>Нужно 4 древесины и 3 камня</small></button>
+          <button class="action" onclick="act('forage')"><span class="ico">♧</span><b>Собирать пищу</b><small>Коренья, ягоды и съедобные травы · +3 пищи</small></button>
+          <button class="action" onclick="act('wood')"><span class="ico">♣</span><b>Заготовить древесину</b><small>Сухостой и жерди · +2 древесины</small></button>
+          <button class="action" onclick="act('stone')"><span class="ico">◇</span><b>Добыть камень</b><small>Речной берег и осыпи · +2 камня</small></button>
+          <button class="action" onclick="act('seeds')"><span class="ico">❧</span><b>Изучить растения</b><small>Семена и клубни · открывает земледелие</small></button>
+          <button class="action" onclick="act('animals')"><span class="ico">♞</span><b>Разведать животных</b><small>Следы, тропы и водопой · основа приручения</small></button>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><strong>Строительство и ремесло</strong><span>От стоянки к постоянному селению</span></div>
+        <div class="actions">
+          <button class="action" onclick="act('tools')"><span class="ico">⚒</span><b>Изготовить орудия</b><small>2 камня и 1 древесина</small></button>
+          <button class="action" onclick="act('hearth')"><span class="ico">♨</span><b>Сложить очаг</b><small>2 камня и 2 древесины</small></button>
+          <button class="action" onclick="act('field')"><span class="ico">⋔</span><b>Разметить огород</b><small>После изучения растений</small></button>
+          <button class="action" onclick="act('hut')"><span class="ico">⌂</span><b>Поставить хижину</b><small>6 древесины и 2 камня</small></button>
+          <button class="action" onclick="act('pen')"><span class="ico">⌑</span><b>Устроить загон</b><small>4 древесины</small></button>
+          <button class="action" onclick="act('well')"><span class="ico">◉</span><b>Обустроить колодец</b><small>5 камней и 2 древесины</small></button>
+          <button class="action" onclick="act('workshop')"><span class="ico">⛏</span><b>Поставить навес мастера</b><small>4 древесины и 3 камня</small></button>
         </div>
         <button class="primary" onclick="nextDay()">Завершить день и перейти дальше →</button>
         <button class="secondary" onclick="resetProgress()">Сбросить сохранение и начать заново</button>
-        <div class="helper">На четвёртый день община уже должна выбрать основу развития: хозяйство, ремесло или добычу. Дальше будет появляться больше населения и новые поселения, но сначала нужно поставить устойчивый быт.</div>
+        <div class="helper">Сбор ресурсов и строительство теперь разделены. Можно сначала подготовить материалы, затем перейти к постройкам — или наоборот, если запасов хватает.</div>
       </div>
     </section>
 
@@ -369,6 +384,10 @@ const baseState={
   pen:false,
   well:false,
   workshop:false,
+  npcSettlements:[
+    {id:'ashford',name:'Берёзовый брод',population:5,stage:'Малая община',food:8,progress:1,focus:'Рыболовство',last:'Ставят временные укрытия у брода',relation:'Неизвестны'},
+    {id:'highridge',name:'Верхний склон',population:7,stage:'Деревня',food:11,progress:2,focus:'Собирательство',last:'Расширяют стоянку и ищут камень',relation:'Неизвестны'}
+  ],
   plants:1,
   animals:1,
   jobs:['Осматривает долину','Укрепляет стоянку'],
@@ -523,6 +542,7 @@ function render(){
   $('health').textContent=currentHealth();
   $('employment').textContent=state.jobs.join(' · ');
   $('forecast').textContent=forecastText();
+  $('npcList').innerHTML=(state.npcSettlements||[]).map(n=>`<div class="activity"><div class="portrait">⌂</div><div class="info"><b>${n.name}</b><small>${n.stage} · ${n.population} жителей · занятие: ${n.focus}<br>${n.last}</small></div><span class="status">${n.relation}</span></div>`).join('');
 
   $('buildingList').innerHTML=buildingItems().map(item=>`<div class="activity"><div class="portrait">${item[0]}</div><div class="info"><b>${item[1]}</b><small>${item[2]}</small></div><span class="status">${item[3]}</span></div>`).join('');
 
@@ -587,10 +607,32 @@ function act(type){
   log(msg); render(); showToast(msg);
 }
 
+function advanceNpcWorld(){
+  (state.npcSettlements||[]).forEach((n,i)=>{
+    n.food=Math.max(0,n.food-1);
+    n.progress=(n.progress||0)+1;
+    if(n.food<=2){n.last='Переживают нехватку пищи и сокращают работы';n.focus='Поиск пищи';}
+    else if(state.day%(3+i)===0){
+      n.food+=2;
+      n.population+=1;
+      n.last='Запасы пополнены; община расширила жилища';
+    } else if(state.day%(4+i)===0){
+      n.stage=n.population>=9?'Укреплённое селение':n.population>=6?'Деревня':'Малая община';
+      n.focus=i===0?'Рыболовство и обмен':'Обработка камня';
+      n.last='Освоили новый участок и улучшили хозяйство';
+    } else {
+      n.last=i===0?'Люди чинят сети и укрепляют броды':'Расчищают площадку под новые жилища';
+    }
+    if(n.population>=12)n.stage='Укреплённое селение';
+    else if(n.population>=8)n.stage='Деревня';
+  });
+}
 function nextDay(){
   state.day+=1;
+  advanceNpcWorld();
   state.food=Math.max(0,state.food-2);
   const season=seasonName(state.day).toLowerCase();
+  if(state.npcSettlements?.length) log('В долине продолжается жизнь соседей: '+state.npcSettlements.map(n=>n.name+' — '+n.population+' жителей').join('; ')+'.');
   if(state.field && state.day%3===0){
     const harvest=state.tools?5:3;
     state.food+=harvest;
