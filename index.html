@@ -307,6 +307,18 @@ main{flex:1;padding:16px 14px 98px}
         <div id="buildingList"></div>
       </div>
       <div class="panel">
+        <div class="panel-title"><strong>Инфраструктура и снабжение</strong><span>Основа устойчивой деревни</span></div>
+        <div class="actions">
+          <button class="action" onclick="act('storehouse')"><span class="ico">▤</span><b>Построить склад</b><small>5 древесины · хранение материалов и припасов</small></button>
+          <button class="action" onclick="act('granary')"><span class="ico">▥</span><b>Построить амбар</b><small>4 древесины и 2 камня · защита пищевых запасов</small></button>
+          <button class="action" onclick="act('road')"><span class="ico">⌁</span><b>Проложить дорогу</b><small>3 древесины и 1 камень · быстрее перемещение</small></button>
+          <button class="action" onclick="act('hunting')"><span class="ico">♞</span><b>Охотничья стоянка</b><small>4 древесины · регулярная добыча пищи</small></button>
+          <button class="action" onclick="act('fishing')"><span class="ico">♧</span><b>Рыбацкий причал</b><small>4 древесины и 1 камень · улов у Серой реки</small></button>
+          <button class="action" onclick="act('herbHut')"><span class="ico">❧</span><b>Дом травника</b><small>3 древесины · травы и простая помощь больным</small></button>
+        </div>
+        <div class="helper">Новые постройки не просто украшают поселение: они меняют производство, сохранность припасов и возможности дальнейшего роста.</div>
+      </div>
+      <div class="panel">
         <div class="panel-title"><strong>Сбор и разведка</strong><span>Пополнение запасов и знания о долине</span></div>
         <div class="actions">
           <button class="action" onclick="act('forage')"><span class="ico">♧</span><b>Собирать пищу</b><small>Коренья, ягоды и съедобные травы · +3 пищи</small></button>
@@ -401,6 +413,12 @@ const baseState={
   pen:false,
   well:false,
   workshop:false,
+  storehouse:false,
+  granary:false,
+  road:false,
+  hunting:false,
+  fishing:false,
+  herbHut:false,
   npcSettlements:[
     {id:'ashford',name:'Берёзовый брод',population:5,stage:'Малая община',food:8,progress:1,focus:'Рыболовство',last:'Ставят временные укрытия у брода',relation:'Неизвестны'},
     {id:'highridge',name:'Верхний склон',population:7,stage:'Деревня',food:11,progress:2,focus:'Собирательство',last:'Расширяют стоянку и ищут камень',relation:'Неизвестны'}
@@ -465,7 +483,9 @@ function discover(msg){if(!state.discoveries.includes(msg)){state.discoveries.un
 function seasonName(day){const cycle=(day-1)%360; if(cycle<90)return 'Весна'; if(cycle<180)return 'Лето'; if(cycle<270)return 'Осень'; return 'Зима';}
 function stageName(){
   const score=(state.shelter?1:0)+(state.hearth?1:0)+(state.field?1:0)+(state.tools?1:0)+(state.hut?1:0)+(state.pen?1:0)+(state.workshop?1:0)+(state.well?1:0);
-  if(score>=6) return 'Раннее селение';
+  const infrastructure=[state.storehouse,state.granary,state.road,state.hunting,state.fishing,state.herbHut].filter(Boolean).length;
+  if(score>=6 && infrastructure>=3 && state.pop>=4) return 'Малая деревня';
+  if(score>=4 || infrastructure>=2) return 'Постоянное поселение';
   if(score>=3) return 'Укреплённая стоянка';
   return 'Стоянка → Селение';
 }
@@ -486,7 +506,9 @@ function nextGoal(){
   if(!state.hut) return 'Личная хижина';
   if(!state.pen) return 'Загон';
   if(!state.well) return 'Колодец';
-  return 'Ждать новых людей';
+  if(!state.storehouse) return 'Склад';
+  if(!state.granary) return 'Амбар';
+  return 'Развивать хозяйство';
 }
 function buildingItems(){
   const items=[
@@ -496,7 +518,13 @@ function buildingItems(){
     ['⚒', state.tools?'Каменные орудия':'Орудия ещё не изготовлены', state.tools?'Рубка и обработка материалов идут быстрее':'Без инструмента развитие медленнее', state.tools?'Есть':'Впереди'],
     ['⌑', state.pen?'Загон для животных':'Загон ещё не сделан', state.pen?'Можно переходить к осторожному приручению':'Пока животных только наблюдают', state.pen?'Есть':'Впереди'],
     ['◉', state.well?'Колодец':'Колодец ещё не обустроен', state.well?'Своя вода рядом с домом':'Община носит воду от реки', state.well?'Есть':'Впереди'],
-    ['⛏', state.workshop?'Навес мастера':'Навес мастера ещё не поставлен', state.workshop?'Есть место для хранения заготовок и ремонта':'Ремесло пока ведётся прямо под открытым небом', state.workshop?'Есть':'Впереди']
+    ['⛏', state.workshop?'Навес мастера':'Навес мастера ещё не поставлен', state.workshop?'Есть место для хранения заготовок и ремонта':'Ремесло пока ведётся прямо под открытым небом', state.workshop?'Есть':'Впереди'],
+    ['▤',state.storehouse?'Общий склад':'Склад не построен',state.storehouse?'Материалы хранятся рядом с поселением':'Нужен для упорядоченного хранения древесины и камня',state.storehouse?'Есть':'Впереди'],
+    ['▥',state.granary?'Амбар':'Амбар не построен',state.granary?'Пищевые запасы защищены от потерь':'Позволяет лучше сохранять собранную пищу',state.granary?'Есть':'Впереди'],
+    ['⌁',state.road?'Утоптанная дорога':'Дороги нет',state.road?'Связывает жилища и хозяйственные участки':'Упрощает ежедневные перемещения',state.road?'Есть':'Впереди'],
+    ['♞',state.hunting?'Охотничья стоянка':'Охотничья стоянка не создана',state.hunting?'Охотники приносят добычу':'Открывает постоянную охоту',state.hunting?'Есть':'Впереди'],
+    ['♧',state.fishing?'Рыбацкий причал':'Причала нет',state.fishing?'Рыбаки снабжают общину уловом':'Использует близость Серой реки',state.fishing?'Есть':'Впереди'],
+    ['❧',state.herbHut?'Дом травника':'Дом травника не построен',state.herbHut?'Травы хранятся для лечения':'Заготовка лекарственных растений',state.herbHut?'Есть':'Впереди']
   ];
   return items;
 }
@@ -662,6 +690,30 @@ function act(type){
       if(state.well){msg='Колодец уже обустроен.'; break;}
       if(state.stone<5||state.wood<2){msg='Для колодца нужно 5 камней и 2 древесины.'; break;}
       state.stone-=5; state.wood-=2; state.well=true; state.jobs=['Копает шахту','Укрепляет стенки']; discover('Община обустроила колодец и стала меньше зависеть от постоянных походов к реке.'); msg='Обустроен колодец.'; break;
+    case 'storehouse':
+      if(state.storehouse){msg='Склад уже построен.';break;}
+      if(state.wood<5){msg='Для склада нужно 5 древесины.';break;}
+      state.wood-=5;state.storehouse=true;discover('Построен общий склад: теперь материалы можно хранить отдельно от жилой зоны.');msg='Построен общий склад.';break;
+    case 'granary':
+      if(state.granary){msg='Амбар уже построен.';break;}
+      if(state.wood<4||state.stone<2){msg='Для амбара нужно 4 древесины и 2 камня.';break;}
+      state.wood-=4;state.stone-=2;state.granary=true;discover('Община построила амбар для защиты пищевых запасов.');msg='Построен амбар. Хранение пищи стало надёжнее.';break;
+    case 'road':
+      if(state.road){msg='Дорога уже проложена.';break;}
+      if(state.wood<3||state.stone<1){msg='Для дороги нужно 3 древесины и 1 камень.';break;}
+      state.wood-=3;state.stone-=1;state.road=true;discover('Между жилищем и хозяйственными участками появилась первая дорога.');msg='Проложена первая дорога.';break;
+    case 'hunting':
+      if(state.hunting){msg='Охотничья стоянка уже есть.';break;}
+      if(state.wood<4){msg='Для охотничьей стоянки нужно 4 древесины.';break;}
+      state.wood-=4;state.hunting=true;discover('Создана охотничья стоянка у звериной тропы.');msg='Открыта охотничья стоянка.';break;
+    case 'fishing':
+      if(state.fishing){msg='Причал уже построен.';break;}
+      if(state.wood<4||state.stone<1){msg='Для причала нужно 4 древесины и 1 камень.';break;}
+      state.wood-=4;state.stone-=1;state.fishing=true;discover('На берегу устроен небольшой рыбацкий причал.');msg='Построен рыбацкий причал.';break;
+    case 'herbHut':
+      if(state.herbHut){msg='Дом травника уже построен.';break;}
+      if(state.wood<3){msg='Для дома травника нужно 3 древесины.';break;}
+      state.wood-=3;state.herbHut=true;discover('Появилось место для сушки и хранения целебных трав.');msg='Построен дом травника.';break;
     case 'workshop':
       if(state.workshop){msg='Навес мастера уже построен.'; break;}
       if(state.wood<4||state.stone<3){msg='Для навеса мастера нужно 4 древесины и 3 камня.'; break;}
@@ -738,6 +790,9 @@ function applyDailyWork(){
   if(counts['Строитель']){notes.push('строители укрепляют жилища');}
   if(counts['Разведчик']){notes.push('разведчик изучает новые участки долины');}
   if(counts['Хранитель запасов']&&state.food>0){state.food+=1;notes.push('хранитель сократил потери припасов');}
+  if(state.hunting && counts['Разведчик']){state.food+=2;notes.push('охотничья группа добыла +2 пищи');}
+  if(state.fishing){state.food+=1;notes.push('рыбаки принесли +1 пищу');}
+  if(state.granary && state.food>0){state.food+=1;notes.push('амбар сохранил +1 пищу');}
   if(notes.length)log('Работа жителей: '+notes.join('; ')+'.');
 }
 function nextDay(){
@@ -757,11 +812,16 @@ function nextDay(){
     state.food+=1;
     log('Благодаря очагу часть запасов была приготовлена эффективнее: +1 пища.');
   }
+  const housingCapacity=2+(state.hut?2:0)+(state.storehouse?0:0);
   if(state.day>=6 && state.food>=14 && state.hut && state.pop===2){
     state.pop=3;
     state.jobs=['Обустраивает новое место','Следит за огородом','Осматривает окрестности'];
     log('К общине примкнул одинокий странник, заметив устойчивое поселение у реки.');
     discover('Сильный костёр и новая хижина делают поселение заметным для других людей.');
+  } else if(state.pop>=3 && state.pop<housingCapacity && state.food>=state.pop*5 && state.day%8===0){
+    state.pop+=1;
+    log('К поселению присоединился новый переселенец. Свободное жильё и запасы позволили принять ещё одного человека.');
+    discover('Община смогла принять нового жителя благодаря свободному месту и устойчивым запасам.');
   } else {
     log('Наступил '+season+'. Люди пережили ещё один день и продолжили укреплять долину под своё будущее поселение.');
   }
