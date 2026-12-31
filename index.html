@@ -373,6 +373,21 @@ main{flex:1;padding:16px 14px 98px}
         <div class="helper">Стадо требует ухода. Молоко поступает через день, шерсть — сезонными партиями; пастбище ускоряет прирост стада.</div>
       </div>
       <div class="panel">
+        <div class="panel-title"><strong>Мастерские и переработка</strong><span>Сырьё становится товарами</span></div>
+        <div class="actions">
+          <button class="action" onclick="act('dairy')"><span class="ico">◉</span><b>Построить сыроварню</b><small>5 древесины и 3 камня · нужно стадо</small></button>
+          <button class="action" onclick="act('loom')"><span class="ico">▥</span><b>Установить ткацкий станок</b><small>5 древесины и 2 камня · переработка шерсти</small></button>
+          <button class="action" onclick="act('smithy')"><span class="ico">⚒</span><b>Построить кузницу</b><small>8 древесины и 6 камня · нужна мастерская</small></button>
+        </div>
+        <div class="statgrid"><div class="stat"><small>Сыр</small><b id="cheeseStock">0</b></div><div class="stat"><small>Ткань</small><b id="clothStock">0</b></div><div class="stat"><small>Руда</small><b id="oreStock">0</b></div><div class="stat"><small>Металл</small><b id="metalStock">0</b></div><div class="stat"><small>Инструменты</small><b id="craftedToolStock">0</b></div></div>
+        <div class="helper">Сыровар перерабатывает молоко, ткач — шерсть. Рудокоп добывает руду, кузнец выплавляет металл и постепенно создаёт запас инструментов.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><strong>Семейные наделы</strong><span>Земля в пользовании домохозяйств</span></div>
+        <div id="familyPlotsList"></div>
+        <div class="helper">Каждый надел закрепляется за домохозяйством. Он требует освоенного участка и взрослого работника, зато постепенно повышает продовольственную самостоятельность семьи.</div>
+      </div>
+      <div class="panel">
         <div class="panel-title"><strong>Совет общины</strong><span>Первые институты управления</span></div>
         <div class="statgrid"><div class="stat"><small>Уровень совета</small><b id="councilLevel">Не учреждён</b></div><div class="stat"><small>Влияние</small><b id="governanceInfluence">0</b></div></div>
         <div class="actions">
@@ -499,6 +514,15 @@ const baseState={
   herd:0,
   milk:0,
   wool:0,
+  cheese:0,
+  cloth:0,
+  ore:0,
+  metal:0,
+  craftedTools:0,
+  dairy:false,
+  loom:false,
+  smithy:false,
+  familyPlots:{},
   pasture:false,
   bridge:false,
   claimedLand:1,
@@ -593,7 +617,7 @@ function householdFor(index){
   const home=Math.floor((index-2)/2)+1;
   return home===1?'Первая хижина':home===2?'Второй дом':home===3?'Третий дом':'Нужно новое жильё';
 }
-const jobOptions=['Собиратель','Земледелец','Лесоруб','Каменщик','Строитель','Ремесленник','Разведчик','Хранитель запасов','Мельник','Пекарь','Скотник','Старейшина','Ученик'];
+const jobOptions=['Собиратель','Земледелец','Лесоруб','Каменщик','Строитель','Ремесленник','Разведчик','Хранитель запасов','Мельник','Пекарь','Скотник','Сыровар','Ткач','Рудокоп','Кузнец','Старейшина','Ученик'];
 const jobDescriptions={
   'Собиратель':'Ищет съедобные растения и пополняет запасы пищи.',
   'Земледелец':'Ухаживает за грядками и помогает получать урожай.',
@@ -606,7 +630,11 @@ const jobDescriptions={
   'Мельник':'Перерабатывает зерно в муку при наличии мельницы.',
   'Пекарь':'Выпекает хлеб из муки, если есть очаг.',
   'Скотник':'Ухаживает за стадом, получает молоко и шерсть.',
-  'Старейшина':'Участвует в совете и помогает принимать решения.'
+  'Старейшина':'Участвует в совете и помогает принимать решения.',
+  'Сыровар':'Перерабатывает молоко в сыр в сыроварне.',
+  'Ткач':'Превращает шерсть в ткань на ткацком станке.',
+  'Рудокоп':'Добывает руду на освоенных каменистых участках.',
+  'Кузнец':'Выплавляет металл и изготавливает инструменты.'
 };
 
 const $=id=>document.getElementById(id);
@@ -769,6 +797,8 @@ function render(){
   const living=allPeople().slice(0,state.pop);const bonds=new Set(Object.entries(state.familyBonds||{}).filter(([a,b])=>a<b).map(([a])=>a));$('familyCount').textContent=bonds.size;$('childCount').textContent=living.filter(p=>p.age<14).length;$('adultCount').textContent=living.filter(p=>p.age>=14).length;$('averageAge').textContent=living.length?Math.round(living.reduce((sum,p)=>sum+p.age,0)/living.length)+' лет':'—';
   $('grainStock').textContent=state.grain||0;$('flourStock').textContent=state.flour||0;$('breadStock').textContent=state.bread||0;$('boardStock').textContent=state.boards||0;
   $('herdCount').textContent=state.herd||0;$('milkCount').textContent=state.milk||0;$('woolCount').textContent=state.wool||0;$('landCount').textContent=state.claimedLand||1;$('councilLevel').textContent=state.councilLevel?'Уровень '+state.councilLevel:'Не учреждён';$('governanceInfluence').textContent=state.influence||0;
+  $('cheeseStock').textContent=state.cheese||0;$('clothStock').textContent=state.cloth||0;$('oreStock').textContent=state.ore||0;$('metalStock').textContent=state.metal||0;$('craftedToolStock').textContent=state.craftedTools||0;
+  const plotOwners=Object.keys(state.familyPlots||{});$('familyPlotsList').innerHTML=Array.from({length:Math.max(state.hut?1:0,state.secondHouse?2:0,state.thirdHouse?3:0)},(_,i)=>{const house=i===0?'Первая хижина':i===1?'Второй дом':'Третий дом';const owner='house'+(i+1);const active=!!(state.familyPlots||{})[owner];return '<div class="npc-settlement"><div class="npc-top"><b>'+house+'</b><span class="npc-stage">'+(active?'Надел закреплён':'Нет надела')+'</span></div><div class="npc-meta">'+(active?'Семейный участок приносит +1 пищу в день.':'Свободные участки: '+Math.max(0,(state.claimedLand||1)-plotOwners.length))+'</div>'+(active?'':'<button class="action" onclick="assignFamilyPlot(\''+owner+'\')">Закрепить участок</button>')+'</div>';}).join('');
   $('policySummary').textContent=state.councilLevel?'Действует совет. Приоритет: '+(state.policies.food==='reserve'?'продовольственные запасы':'сбалансированное снабжение')+'; '+(state.policies.labor==='build'?'строительство и дороги':'сбалансированное распределение труда')+'.':'Община пока принимает решения совместно, без постоянного совета.';
   $('territorySummary').textContent='Освоено участков: '+(state.claimedLand||1)+'. '+(state.bridge?'Мост соединяет берега реки.':'Переправа через реку остаётся естественным ограничением.') ;
   $('mood').textContent=currentMood();
@@ -861,6 +891,7 @@ function assignRole(personKey,job){
   const msg=(person?person.name:'Житель')+' теперь работает: '+job.toLowerCase()+'.';
   log(msg);render();showToast(msg);
 }
+function assignFamilyPlot(owner){state.familyPlots=state.familyPlots||{};if(state.familyPlots[owner]){showToast('Этот надел уже закреплён.');return;}if(Object.keys(state.familyPlots).length>=(state.claimedLand||1)){showToast('Сначала освой дополнительные земли.');return;}state.familyPlots[owner]=true;log('За домохозяйством «'+({house1:'Первая хижина',house2:'Второй дом',house3:'Третий дом'}[owner]||owner)+'» закреплён семейный надел.');render();showToast('Семейный надел закреплён.');}
 function act(type){
   let msg='';
   switch(type){
@@ -959,6 +990,12 @@ function act(type){
       if(state.wood<3||state.stone<2){msg='Для нового участка нужно 3 древесины и 2 камня.';break;}state.wood-=3;state.stone-=2;state.claimedLand=(state.claimedLand||1)+1;discover('Община обозначила новый освоенный участок и проложила к нему тропу.');msg='Новый участок включён в хозяйственные земли.';break;
     case 'bridge':
       if(state.bridge){msg='Мост уже построен.';break;}if(state.wood<6||state.stone<3){msg='Для моста нужно 6 древесины и 3 камня.';break;}state.wood-=6;state.stone-=3;state.bridge=true;state.claimedLand=(state.claimedLand||1)+1;discover('Через Серую реку перекинут первый мост. Освоение противоположного берега стало безопаснее.');msg='Мост через реку построен.';break;
+    case 'dairy':
+      if(state.dairy){msg='Сыроварня уже работает.';break;}if(!state.herd){msg='Сначала нужно приручить стадо.';break;}if(state.wood<5||state.stone<3){msg='Для сыроварни нужно 5 древесины и 3 камня.';break;}state.wood-=5;state.stone-=3;state.dairy=true;discover('Построена сыроварня: молоко теперь можно хранить и перерабатывать в сыр.');msg='Сыроварня построена. Назначь сыровара.';break;
+    case 'loom':
+      if(state.loom){msg='Ткацкий станок уже установлен.';break;}if(state.wood<5||state.stone<2){msg='Для ткацкого станка нужно 5 древесины и 2 камня.';break;}state.wood-=5;state.stone-=2;state.loom=true;discover('В поселении установлен ткацкий станок для производства ткани из шерсти.');msg='Ткацкий станок готов. Назначь ткача.';break;
+    case 'smithy':
+      if(state.smithy){msg='Кузница уже построена.';break;}if(!state.workshop){msg='Сначала построй навес мастерской.';break;}if(state.wood<8||state.stone<6){msg='Для кузницы нужно 8 древесины и 6 камня.';break;}state.wood-=8;state.stone-=6;state.smithy=true;discover('Построена кузница. Теперь община может выплавлять металл и изготавливать инструменты.');msg='Кузница построена. Назначь рудокопа и кузнеца.';break;
     case 'workshop':
       if(state.workshop){msg='Навес мастера уже построен.'; break;}
       if(state.wood<4||state.stone<3){msg='Для навеса мастера нужно 4 древесины и 3 камня.'; break;}
@@ -1049,8 +1086,13 @@ function applyDailyWork(){
   if(state.hunting && counts['Разведчик']){state.food+=2;notes.push('охотничья группа добыла +2 пищи');}
   if(state.fishing){state.food+=1;notes.push('рыбаки принесли +1 пищу');}
   if(counts['Скотник']&&state.herd>0){if(state.day%2===0){state.milk=(state.milk||0)+Math.max(1,Math.floor(state.herd/2));notes.push('скотники получили молоко');}if(state.day%5===0&&state.herd>=2){state.wool=(state.wool||0)+1;notes.push('получена шерсть');}}
+  if(counts['Сыровар']&&state.dairy&&(state.milk||0)>0){const made=Math.min(state.milk,counts['Сыровар']);state.milk-=made;state.cheese=(state.cheese||0)+made;notes.push('сыроварня произвела '+made+' сыра');}
+  if(counts['Ткач']&&state.loom&&(state.wool||0)>0){const made=Math.min(state.wool,counts['Ткач']);state.wool-=made;state.cloth=(state.cloth||0)+made;notes.push('ткачи изготовили '+made+' ткани');}
+  if(counts['Рудокоп']&&state.smithy&&(state.claimedLand||1)>=2){const made=counts['Рудокоп'];state.ore=(state.ore||0)+made;notes.push('рудокопы добыли '+made+' руды');}
+  if(counts['Кузнец']&&state.smithy&&(state.ore||0)>0){const smelt=Math.min(state.ore,counts['Кузнец']);state.ore-=smelt;state.metal=(state.metal||0)+smelt;const craft=Math.floor(state.metal/2);if(craft>0){state.metal-=craft*2;state.craftedTools=(state.craftedTools||0)+craft;notes.push('кузница изготовила '+craft+' инструментов');}notes.push('кузнецы выплавили '+smelt+' металла');}
   if(state.herd>0&&state.day%3===0){state.food=Math.max(0,state.food-Math.ceil(state.herd/5));}
   if(state.pasture&&state.herd>0&&state.day%20===0&&state.herd<20){state.herd+=1;log('На пастбище родился молодняк; стадо выросло до '+state.herd+' голов.');}
+  if(Object.keys(state.familyPlots||{}).length){const plotFood=Object.keys(state.familyPlots).length;state.food+=plotFood;notes.push('семейные наделы дали +'+plotFood+' пищи');}
   if(state.councilLevel&&state.day%10===0){state.influence=(state.influence||0)+1;log('Совет общины собрался и укрепил доверие к общим решениям.');}
   if(state.granary && state.food>0){notes.push('амбар защищает часть запасов от порчи');}
   if(notes.length)log('Работа жителей: '+notes.join('; ')+'.');
