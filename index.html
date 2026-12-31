@@ -1206,10 +1206,10 @@ function applyDailyWork(){
 function gardenDaysRequired(){const season=seasonName(state.day);return season==='Лето'?3:season==='Весна'?4:season==='Осень'?5:7;}
 function advanceGarden(){
   if(!state.field||!state.gardenSown||state.gardenReady)return;
-  const season=seasonName(state.day);let growth=season==='Лето'?40:season==='Весна'?30:season==='Осень'?22:14;
+  let growth=Math.ceil(100/gardenDaysRequired());
   if(state.gardenWater>0){growth+=10;state.gardenWater-=1;}
   if(state.herbHut)growth+=2;
-  state.gardenGrowth=Math.min(100,(state.gardenGrowth||0)+Math.ceil(100/gardenDaysRequired())+(state.gardenWater>0?10:0));
+  state.gardenGrowth=Math.min(100,(state.gardenGrowth||0)+growth);
   if(state.gardenGrowth>=100){state.gardenReady=true;log('Посевы на пробном огороде созрели. Урожай ждёт сбора.');discover('Первый цикл посева завершён: урожай созрел и готов к сбору.');}
 }
 function nextDay(){
