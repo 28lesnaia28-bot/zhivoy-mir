@@ -372,6 +372,11 @@ main{flex:1;padding:16px 14px 98px}
         <div id="peopleList"></div>
       </div>
       <div class="panel">
+        <div class="panel-title"><strong>Семьи и поколения</strong><span>История общины</span></div>
+        <div class="statgrid"><div class="stat"><small>Семейные союзы</small><b id="familyCount">0</b></div><div class="stat"><small>Дети</small><b id="childCount">0</b></div><div class="stat"><small>Взрослые</small><b id="adultCount">0</b></div><div class="stat"><small>Средний возраст</small><b id="averageAge">—</b></div></div>
+        <div class="helper">Возраст увеличивается каждый игровой год. Семьи могут растить детей, а новое поколение постепенно достигает возраста обучения и работы.</div>
+      </div>
+      <div class="panel">
         <div class="panel-title"><strong>Состояние людей</strong><span>Общие показатели</span></div>
         <div class="statgrid">
           <div class="stat"><small>Настроение</small><b id="mood">Осторожное</b></div>
@@ -520,7 +525,7 @@ function addChild(parentKeys){
   state.extraResidents=state.extraResidents||[];const index=state.extraResidents.length;
   const names=['Арен','Мила','Тор','Эна','Рен','Лира','Сорен','Иви'];
   const key='settler'+(index+1),name=names[(state.day+index)%names.length];
-  state.extraResidents.push({key,name,age:0,gender:'child',role:'ребёнок общины',skill:'обучается жизни в поселении',tags:['Новое поколение','Растёт'],summary:'Родился в поселении и будет взрослеть вместе с общиной.',today:'под присмотром семьи',parents:parentKeys.slice()});
+  state.extraResidents.push({key,name,age:0,gender:index%2===0?'female':'male',role:'ребёнок общины',skill:'обучается жизни в поселении',tags:['Новое поколение','Растёт'],summary:'Родился в поселении и будет взрослеть вместе с общиной.',today:'под присмотром семьи',parents:parentKeys.slice()});
   state.assignments=state.assignments||{};state.assignments[key]='Ученик';state.pop+=1;
   return state.extraResidents[state.extraResidents.length-1];
 }
@@ -534,7 +539,7 @@ function developFamilies(){
   state.familyBonds=state.familyBonds||{};state.familyLastBirth=state.familyLastBirth||{};
   const adults=allPeople().slice(0,state.pop).filter(p=>p.age>=18&&p.gender!=='child'&&!state.familyBonds[p.key]);
   const men=adults.filter(p=>p.gender==='male'),women=adults.filter(p=>p.gender==='female');
-  if(state.pop>=4&&men.length&&women.length&&state.day%30===0){const a=men[0],b=women[0];state.familyBonds[a.key]=b.key;state.familyBonds[b.key]=a.key;log('Э'+a.name+' и '+b.name+' решили вести общее хозяйство и создать семью.');discover('В общине возникла первая семейная ячейка — основа будущих поколений.');}
+  if(state.pop>=4&&men.length&&women.length&&state.day%30===0){const a=men[0],b=women[0];state.familyBonds[a.key]=b.key;state.familyBonds[b.key]=a.key;log(a.name+' и '+b.name+' решили вести общее хозяйство и создать семью.');discover('В общине возникла первая семейная ячейка — основа будущих поколений.');}
   Object.entries(state.familyBonds).forEach(([key,partnerKey])=>{
     if(key>partnerKey)return;const a=allPeople().find(p=>p.key===key),b=allPeople().find(p=>p.key===partnerKey);if(!a||!b)return;
     const mother=a.gender==='female'?a:b, father=mother===a?b:a;
@@ -722,6 +727,7 @@ function render(){
   $('foodDays').textContent=Math.max(0,Math.floor(state.food/2))+' дней';
   $('nextGoal').textContent=nextGoal();
   $('peopleCount').textContent=state.pop+' жителей';
+  const living=allPeople().slice(0,state.pop);const bonds=new Set(Object.entries(state.familyBonds||{}).filter(([a,b])=>a<b).map(([a])=>a));$('familyCount').textContent=bonds.size;$('childCount').textContent=living.filter(p=>p.age<14).length;$('adultCount').textContent=living.filter(p=>p.age>=14).length;$('averageAge').textContent=living.length?Math.round(living.reduce((sum,p)=>sum+p.age,0)/living.length)+' лет':'—';
   $('grainStock').textContent=state.grain||0;$('flourStock').textContent=state.flour||0;$('breadStock').textContent=state.bread||0;$('boardStock').textContent=state.boards||0;
   $('mood').textContent=currentMood();
   $('health').textContent=currentHealth();
