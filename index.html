@@ -275,7 +275,7 @@ main{flex:1;padding:16px 14px 98px}
             <path d="M-4 -16Q1 -22 8 -15L10 -9" fill="#5a4330"/>
           </g>
           <g transform="translate(166 330)" fill="#b8a079"><ellipse rx="13" ry="7"/><circle cx="12" cy="-5" r="4"/><path d="M-8 3v10M6 3v10" stroke="#b8a079" stroke-width="3"/></g>
-        </svg>
+        <g id="dynamicVillage"></g></svg>
         <div class="scene-overlay"></div>
         <div class="scene-caption"><div><strong style="font:22px Georgia,serif;display:block">Четвёртый день общины</strong><small>Жители уже не просто выживают: появились трудовые маршруты, поля, дым над очагом и первые постройки.</small></div><span class="day-chip" id="artDay">ДЕНЬ 4</span></div>
       </div>
@@ -305,6 +305,16 @@ main{flex:1;padding:16px 14px 98px}
       <div class="panel">
         <div class="panel-title"><strong>Постройки и хозяйство</strong><span>Развитие поселения</span></div>
         <div id="buildingList"></div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><strong>Планировка жилой зоны</strong><span>Расширение деревни</span></div>
+        <div class="actions">
+          <button class="action" onclick="act('secondHouse')"><span class="ico">⌂</span><b>Построить второй дом</b><small>7 древесины и 2 камня · ещё 2 места для жителей</small></button>
+          <button class="action" onclick="act('thirdHouse')"><span class="ico">⌂</span><b>Построить третий дом</b><small>9 древесины и 3 камня · ещё 2 места для жителей</small></button>
+          <button class="action" onclick="act('yard')"><span class="ico">▦</span><b>Обустроить двор</b><small>3 древесины · место для хозяйственных работ</small></button>
+          <button class="action" onclick="act('palisade')"><span class="ico">⚑</span><b>Поставить частокол</b><small>8 древесины и 2 камня · защита поселения</small></button>
+        </div>
+        <div class="helper">Каждый новый дом увеличивает вместимость поселения. Двор и частокол меняют облик деревни и открывают следующий уровень развития.</div>
       </div>
       <div class="panel">
         <div class="panel-title"><strong>Инфраструктура и снабжение</strong><span>Основа устойчивой деревни</span></div>
@@ -419,6 +429,10 @@ const baseState={
   hunting:false,
   fishing:false,
   herbHut:false,
+  secondHouse:false,
+  thirdHouse:false,
+  yard:false,
+  palisade:false,
   npcSettlements:[
     {id:'ashford',name:'Берёзовый брод',population:5,stage:'Малая община',food:8,progress:1,focus:'Рыболовство',last:'Ставят временные укрытия у брода',relation:'Неизвестны'},
     {id:'highridge',name:'Верхний склон',population:7,stage:'Деревня',food:11,progress:2,focus:'Собирательство',last:'Расширяют стоянку и ищут камень',relation:'Неизвестны'}
@@ -484,7 +498,7 @@ function seasonName(day){const cycle=(day-1)%360; if(cycle<90)return 'Весна
 function stageName(){
   const score=(state.shelter?1:0)+(state.hearth?1:0)+(state.field?1:0)+(state.tools?1:0)+(state.hut?1:0)+(state.pen?1:0)+(state.workshop?1:0)+(state.well?1:0);
   const infrastructure=[state.storehouse,state.granary,state.road,state.hunting,state.fishing,state.herbHut].filter(Boolean).length;
-  if(score>=6 && infrastructure>=3 && state.pop>=4) return 'Малая деревня';
+  if(score>=6 && infrastructure>=3 && state.pop>=4 && state.secondHouse) return 'Малая деревня';
   if(score>=4 || infrastructure>=2) return 'Постоянное поселение';
   if(score>=3) return 'Укреплённая стоянка';
   return 'Стоянка → Селение';
@@ -524,7 +538,11 @@ function buildingItems(){
     ['⌁',state.road?'Утоптанная дорога':'Дороги нет',state.road?'Связывает жилища и хозяйственные участки':'Упрощает ежедневные перемещения',state.road?'Есть':'Впереди'],
     ['♞',state.hunting?'Охотничья стоянка':'Охотничья стоянка не создана',state.hunting?'Охотники приносят добычу':'Открывает постоянную охоту',state.hunting?'Есть':'Впереди'],
     ['♧',state.fishing?'Рыбацкий причал':'Причала нет',state.fishing?'Рыбаки снабжают общину уловом':'Использует близость Серой реки',state.fishing?'Есть':'Впереди'],
-    ['❧',state.herbHut?'Дом травника':'Дом травника не построен',state.herbHut?'Травы хранятся для лечения':'Заготовка лекарственных растений',state.herbHut?'Есть':'Впереди']
+    ['❧',state.herbHut?'Дом травника':'Дом травника не построен',state.herbHut?'Травы хранятся для лечения':'Заготовка лекарственных растений',state.herbHut?'Есть':'Впереди'],
+    ['⌂',state.secondHouse?'Второй жилой дом':'Второй дом не построен',state.secondHouse?'Дополнительное жильё для двух жителей':'Увеличит вместимость поселения на 2 человека',state.secondHouse?'Есть':'Впереди'],
+    ['⌂',state.thirdHouse?'Третий жилой дом':'Третий дом не построен',state.thirdHouse?'Ещё два места для новых жителей':'Следующий шаг расширения жилой зоны',state.thirdHouse?'Есть':'Впереди'],
+    ['▦',state.yard?'Общий хозяйственный двор':'Хозяйственный двор не обустроен',state.yard?'Место для сушки, ремонта и повседневных работ':'Организует пространство между домами',state.yard?'Есть':'Впереди'],
+    ['⚑',state.palisade?'Деревянный частокол':'Частокол не построен',state.palisade?'Обозначает и защищает границы поселения':'Защита от угроз в будущих игровых системах',state.palisade?'Есть':'Впереди']
   ];
   return items;
 }
@@ -609,7 +627,8 @@ function render(){
   $('stageLabel').textContent=stageName();
   $('settlementPill').textContent='День '+state.day;
   $('campType').textContent=stageName();
-  $('housing').textContent=state.hut?'Хижина и укрытие':(state.shelter?'Укреплённое укрытие':'Временная стоянка');
+  const capacity=2+(state.hut?2:0)+(state.secondHouse?2:0)+(state.thirdHouse?2:0);
+  $('housing').textContent=(state.hut?1:0)+(state.secondHouse?1:0)+(state.thirdHouse?1:0)+' дома · '+capacity+' мест';
   $('foodDays').textContent=Math.max(0,Math.floor(state.food/2))+' дней';
   $('nextGoal').textContent=nextGoal();
   $('peopleCount').textContent=state.pop+' жителя';
@@ -623,6 +642,19 @@ function render(){
   $('npcMapPins').innerHTML=settlements.map(n=>`<div class="npc-map-pin" style="left:${n.x||50}%;top:${n.y||50}%"><i></i>${n.name}</div>`).join('');
 
   $('buildingList').innerHTML=buildingItems().map(item=>`<div class="activity"><div class="portrait">${item[0]}</div><div class="info"><b>${item[1]}</b><small>${item[2]}</small></div><span class="status">${item[3]}</span></div>`).join('');
+  const village=$('dynamicVillage');
+  if(village){
+    const house=(x,y,scale=1)=>`<g transform="translate(${x} ${y}) scale(${scale})"><ellipse cx="0" cy="48" rx="53" ry="11" fill="#17241a" opacity=".5"/><path d="M-42 5L0-31 43 5V48H-42Z" fill="#8b6947" stroke="#d0aa75" stroke-width="2"/><path d="M-50 6L0-43 51 6 39 12 0-25-38 13Z" fill="#493629" stroke="#c19a68" stroke-width="2"/><rect x="-9" y="23" width="18" height="25" fill="#3c2b20"/><rect x="-32" y="16" width="13" height="12" fill="#d7bb83" stroke="#503c2a" stroke-width="2"/><path d="M-25 16v12M-32 22h13" stroke="#58422e" stroke-width="1.5"/><path d="M22 18h10v13H22z" fill="#d5b77c" stroke="#513d2b" stroke-width="2"/></g>`;
+    let art='';
+    if(state.hut)art+=house(430,188,.78);
+    if(state.secondHouse)art+=house(515,212,.67);
+    if(state.thirdHouse)art+=house(590,190,.62);
+    if(state.yard)art+='<g stroke="#c7a46d" stroke-width="3" fill="none"><path d="M405 265L615 253M415 277L625 265M425 289L635 277"/><path d="M420 255v43M470 258v38M520 255v38M570 252v39M620 249v39"/></g>';
+    if(state.palisade)art+='<path d="M385 315L385 235L400 218L400 315M385 235l-7 12m22-29l8 13M625 315V235L640 218V315M625 235l-7 12m22-29l8 13M385 315L625 315" fill="none" stroke="#b78a58" stroke-width="7" stroke-linecap="round"/>';
+    if(state.storehouse)art+='<g transform="translate(465 142)"><path d="M-25 0L0-20 27 0V28H-25Z" fill="#71543b" stroke="#c4a06d" stroke-width="2"/><path d="M-31 1L0-27 33 1" fill="none" stroke="#493528" stroke-width="8"/><rect x="-7" y="12" width="14" height="16" fill="#3c2b20"/></g>';
+    if(state.granary)art+='<g transform="translate(555 150)"><path d="M-22 0L0-18 22 0V25H-22Z" fill="#9a8054" stroke="#e0c18c" stroke-width="2"/><path d="M-27 1L0-24 27 1" fill="none" stroke="#51402d" stroke-width="7"/><path d="M-15 9h30M-15 16h30" stroke="#4b3928" stroke-width="2"/></g>';
+    village.innerHTML=art;
+  }
 
   const visiblePeople=people.slice(0,Math.min(state.pop,people.length));
   $('peopleList').innerHTML=`<p class="people-intro">У каждого жителя есть собственная роль. Назначай занятия — община будет распределять силы между пищей, материалами, строительством и изучением долины.</p><div class="people-grid">${visiblePeople.map((p,i)=>{
@@ -690,6 +722,24 @@ function act(type){
       if(state.well){msg='Колодец уже обустроен.'; break;}
       if(state.stone<5||state.wood<2){msg='Для колодца нужно 5 камней и 2 древесины.'; break;}
       state.stone-=5; state.wood-=2; state.well=true; state.jobs=['Копает шахту','Укрепляет стенки']; discover('Община обустроила колодец и стала меньше зависеть от постоянных походов к реке.'); msg='Обустроен колодец.'; break;
+    case 'secondHouse':
+      if(state.secondHouse){msg='Второй дом уже построен.';break;}
+      if(!state.hut){msg='Сначала построй первую отдельную хижину.';break;}
+      if(state.wood<7||state.stone<2){msg='Для второго дома нужно 7 древесины и 2 камня.';break;}
+      state.wood-=7;state.stone-=2;state.secondHouse=true;discover('Построен второй жилой дом. В поселении появилось место для двух новых жителей.');msg='Построен второй жилой дом.';break;
+    case 'thirdHouse':
+      if(state.thirdHouse){msg='Третий дом уже построен.';break;}
+      if(!state.secondHouse){msg='Сначала нужен второй дом.';break;}
+      if(state.wood<9||state.stone<3){msg='Для третьего дома нужно 9 древесины и 3 камня.';break;}
+      state.wood-=9;state.stone-=3;state.thirdHouse=true;discover('Жилая зона расширилась: третий дом готов принять ещё одну семью.');msg='Построен третий жилой дом.';break;
+    case 'yard':
+      if(state.yard){msg='Хозяйственный двор уже обустроен.';break;}
+      if(state.wood<3){msg='Для двора нужно 3 древесины.';break;}
+      state.wood-=3;state.yard=true;discover('Между жилищами устроен общий хозяйственный двор.');msg='Обустроен хозяйственный двор.';break;
+    case 'palisade':
+      if(state.palisade){msg='Частокол уже установлен.';break;}
+      if(state.wood<8||state.stone<2){msg='Для частокола нужно 8 древесины и 2 камня.';break;}
+      state.wood-=8;state.stone-=2;state.palisade=true;discover('Поселение обнесено частоколом. Появилась обозначенная защищённая территория.');msg='Возведён деревянный частокол.';break;
     case 'storehouse':
       if(state.storehouse){msg='Склад уже построен.';break;}
       if(state.wood<5){msg='Для склада нужно 5 древесины.';break;}
@@ -812,7 +862,7 @@ function nextDay(){
     state.food+=1;
     log('Благодаря очагу часть запасов была приготовлена эффективнее: +1 пища.');
   }
-  const housingCapacity=2+(state.hut?2:0)+(state.storehouse?0:0);
+  const housingCapacity=2+(state.hut?2:0)+(state.secondHouse?2:0)+(state.thirdHouse?2:0);
   if(state.day>=6 && state.food>=14 && state.hut && state.pop===2){
     state.pop=3;
     state.jobs=['Обустраивает новое место','Следит за огородом','Осматривает окрестности'];
