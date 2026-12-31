@@ -114,7 +114,7 @@ main{flex:1;padding:16px 14px 98px}
 .helper{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
 .panel .panel-title strong{letter-spacing:.01em}
 .actions{margin-top:4px}
-.npc-map-pins{position:absolute;inset:0;pointer-events:none}.territory-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}.territory-legend{display:flex;flex-wrap:wrap;gap:8px;margin:9px 3px 0;color:#b9c1ae;font-size:10px}.territory-legend span{display:inline-flex;align-items:center;gap:5px}.territory-legend i{width:12px;height:7px;border:1px solid #d5bd85;background:rgba(195,161,106,.22);display:inline-block;border-radius:2px}.territory-legend i.other{border-color:#9bb39b;background:rgba(117,151,119,.2)}
+.npc-map-pins{position:absolute;inset:0;pointer-events:none;z-index:2}.map-caption,.map-tools{z-index:3}.territory-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}.territory-legend{display:flex;flex-wrap:wrap;gap:8px;margin:9px 3px 0;color:#b9c1ae;font-size:10px}.territory-legend span{display:inline-flex;align-items:center;gap:5px}.territory-legend i{width:12px;height:7px;border:1px solid #d5bd85;background:rgba(195,161,106,.22);display:inline-block;border-radius:2px}.territory-legend i.other{border-color:#9bb39b;background:rgba(117,151,119,.2)}
 .npc-map-pin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;color:#f1e5ce;font-size:9px;text-shadow:0 2px 5px #111;border:1px solid rgba(218,190,133,.6);background:rgba(17,25,19,.88);border-radius:999px;padding:4px 7px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 .npc-map-pin i{display:block;width:6px;height:6px;border-radius:50%;background:#dfbd7d;box-shadow:0 0 8px #e6c88f}
 .npc-settlement{padding:11px 0;border-top:1px solid rgba(87,100,85,.3)}
@@ -649,7 +649,7 @@ function seasonName(day){const cycle=(day-1)%360; if(cycle<90)return 'Весна
 function stageName(){
   const score=(state.shelter?1:0)+(state.hearth?1:0)+(state.field?1:0)+(state.tools?1:0)+(state.hut?1:0)+(state.pen?1:0)+(state.workshop?1:0)+(state.well?1:0);
   const infrastructure=[state.storehouse,state.granary,state.road,state.hunting,state.fishing,state.herbHut,state.market,state.meetingHall,state.watchtower].filter(Boolean).length;
-  if(state.pop>=12 && state.councilLevel && state.market && state.meetingHall && (state.claimedLand||1)>=4 && state.watchtower) return 'Раннее государство';
+  if(state.pop>=8 && state.thirdHouse && state.councilLevel && state.market && state.meetingHall && (state.claimedLand||1)>=4 && state.watchtower) return 'Раннее государство';
   if(score>=8 && infrastructure>=5 && state.pop>=7 && state.thirdHouse && state.market && state.meetingHall && state.road) return 'Торговый посёлок';
   if(score>=6 && infrastructure>=3 && state.pop>=4 && state.secondHouse) return 'Малая деревня';
   if(score>=4 || infrastructure>=2) return 'Постоянное поселение';
