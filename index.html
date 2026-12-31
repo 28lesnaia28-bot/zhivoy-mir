@@ -112,6 +112,7 @@ main{flex:1;padding:16px 14px 98px}
 .bar span{display:block;height:100%;background:linear-gradient(90deg,#9ab488,#6e8b66)}
 .toast{position:fixed;left:14px;right:14px;bottom:88px;z-index:40;max-width:740px;margin:auto;padding:12px 14px;border:1px solid #85734d;border-radius:12px;background:#1c261f;color:#eee6d2;box-shadow:0 12px 30px rgba(0,0,0,.5);font-size:13px;display:none}
 .helper{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
+.season-panel{display:grid;grid-template-columns:42px 1fr;gap:11px;align-items:center;margin-top:11px;padding:12px;border:1px solid #6c654c;border-radius:14px;background:linear-gradient(125deg,rgba(74,76,51,.55),rgba(22,31,24,.96));box-shadow:inset 0 1px rgba(255,255,255,.05)}.season-emblem{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(207,177,119,.13);border:1px solid #786b4c;font-size:21px}.season-panel b{display:block;font:16px Georgia,serif;color:#f0dfbd}.season-panel small{display:block;color:#b9c1ae;font-size:10px;line-height:1.45;margin-top:3px}
 .panel .panel-title strong{letter-spacing:.01em}
 .actions{margin-top:4px}
 .npc-map-pins{position:absolute;inset:0;pointer-events:none;z-index:2}.map-caption,.map-tools{z-index:3}.territory-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}.territory-legend{display:flex;flex-wrap:wrap;gap:8px;margin:9px 3px 0;color:#b9c1ae;font-size:10px}.territory-legend span{display:inline-flex;align-items:center;gap:5px}.territory-legend i{width:12px;height:7px;border:1px solid #d5bd85;background:rgba(195,161,106,.22);display:inline-block;border-radius:2px}.territory-legend i.other{border-color:#9bb39b;background:rgba(117,151,119,.2)}.territory-legend i.road{height:2px;border:0;border-top:2px dashed #e2c48e;background:transparent;border-radius:0}.territory-legend i.bridge{height:8px;border-color:#c49b70;background:repeating-linear-gradient(90deg,#c49b70 0 2px,transparent 2px 4px)}
@@ -202,6 +203,7 @@ main{flex:1;padding:16px 14px 98px}
         <div class="map-caption"><div><strong style="font:20px Georgia,serif;display:block">Континент только пробуждается</strong><small>Другие поселения ещё далеки, но уже видны следы чьей-то жизни</small></div><span class="day-chip">РАННЯЯ ЭПОХА</span></div>
       </div>
       <div class="territory-legend"><span><i></i> Земли вашей общины</span><span><i class="other"></i> Соседние владения</span><span><i class="road"></i> Торговые и сухопутные пути</span><span><i class="bridge"></i> Переправа</span></div>
+      <div class="season-panel"><div class="season-emblem" id="seasonIcon">☘</div><div><b id="seasonTitle">Весеннее пробуждение</b><small id="seasonDescription">Сезонные условия влияют на запасы, урожай и жизнь соседних общин.</small></div></div>
       <div class="scene-card panel" style="padding:0;background:#1b241e;margin-top:12px">
         <svg viewBox="0 0 700 380" role="img" aria-label="Поселение у реки">
           <defs>
@@ -646,6 +648,7 @@ function showToast(message){const t=$('toast');t.textContent=message;t.style.dis
 function log(msg){state.logs.unshift(msg);if(state.logs.length>50)state.logs.pop();}
 function discover(msg){if(!state.discoveries.includes(msg)){state.discoveries.unshift(msg);if(state.discoveries.length>30)state.discoveries.pop();}log('Новое наблюдение: '+msg);}
 function seasonName(day){const cycle=(day-1)%360; if(cycle<90)return 'Весна'; if(cycle<180)return 'Лето'; if(cycle<270)return 'Осень'; return 'Зима';}
+function seasonProfile(){const season=seasonName(state.day);const profiles={Весна:{icon:'☘',title:'Весеннее пробуждение',description:'Собиратели находят больше молодых растений. Поля постепенно возвращаются к работе.',effect:'Собирательство +1 пища в день на каждого назначенного сборщика.'},Лето:{icon:'☀',title:'Долгое лето',description:'Тёплая погода помогает земледельцам и ускоряет созревание зерна.',effect:'Зерновое поле даёт дополнительное зерно в дни сбора.'},Осень:{icon:'🍂',title:'Осенний сбор',description:'Последние тёплые недели — время пополнять амбары и готовиться к холодам.',effect:'Урожай обычного поля увеличивается на 2 пищи.'},Зима:{icon:'❄',title:'Зимние холода',description:'Людям и соседним общинам требуется больше запасов. Очаг смягчает холод.',effect:'Расход пищи растёт; построенный очаг уменьшает зимнюю надбавку.'}};return profiles[season];}
 function stageName(){
   const score=(state.shelter?1:0)+(state.hearth?1:0)+(state.field?1:0)+(state.tools?1:0)+(state.hut?1:0)+(state.pen?1:0)+(state.workshop?1:0)+(state.well?1:0);
   const infrastructure=[state.storehouse,state.granary,state.road,state.hunting,state.fishing,state.herbHut,state.market,state.meetingHall,state.watchtower].filter(Boolean).length;
@@ -786,6 +789,7 @@ function render(){
   const season=seasonName(state.day);
   $('dayLabel').textContent='День '+state.day+' · '+season;
   $('seasonLabel').textContent='Год '+(Math.floor((state.day-1)/360)+1);
+  const seasonal=seasonProfile();$('seasonIcon').textContent=seasonal.icon;$('seasonTitle').textContent=seasonal.title;$('seasonDescription').textContent=seasonal.description+' '+seasonal.effect;
   $('chronDay').textContent='День '+state.day;
   $('artDay').textContent='ДЕНЬ '+state.day;
   $('worldPulse').textContent=state.pop>2?'Появляются новые люди':'Мир растёт';
@@ -1040,7 +1044,7 @@ function foundNpcSettlements(){
 }
 function advanceNpcWorld(){
   (state.npcSettlements||[]).forEach((n,i)=>{
-    n.food=Math.max(0,(n.food||0)-Math.max(1,Math.ceil(n.population/7)));
+    n.food=Math.max(0,(n.food||0)-Math.max(1,Math.ceil(n.population/7))-(seasonName(state.day)==='Зима'?1:0));
     n.progress=(n.progress||0)+1;
     n.buildings=n.buildings||[];
     const contact=(state.contacts||{})[n.id],treaty=(state.treaties||{})[n.id]||{};
@@ -1110,13 +1114,13 @@ function applyDailyWork(){
   state.jobExperience=state.jobExperience||{};
   allPeople().slice(0,state.pop).filter(person=>person.age>=14).forEach(person=>{const job=assignments[person.key]||'Собиратель';counts[job]=(counts[job]||0)+1;state.jobExperience[person.key]=(state.jobExperience[person.key]||0)+1;});
   let notes=[];
-  if(counts['Собиратель']){const gain=counts['Собиратель']+allPeople().slice(0,state.pop).filter(p=>(assignments[p.key]||'Собиратель')==='Собиратель'&&(state.jobExperience[p.key]||0)>=20).length;state.food+=gain;notes.push('сборщики принесли +'+gain+' пищи с учётом мастерства');}
+  if(counts['Собиратель']){const mastery=allPeople().slice(0,state.pop).filter(p=>(assignments[p.key]||'Собиратель')==='Собиратель'&&(state.jobExperience[p.key]||0)>=20).length;const seasonalBonus=seasonName(state.day)==='Весна'?counts['Собиратель']:0;const gain=counts['Собиратель']+mastery+seasonalBonus;state.food+=gain;notes.push('сборщики принесли +'+gain+' пищи с учётом мастерства и сезона');}
   if(counts['Земледелец']&&state.field){const gain=counts['Земледелец'];state.food+=gain*2;notes.push('земледельцы принесли +'+gain*2+' пищи');}
   if(counts['Лесоруб']){const gain=counts['Лесоруб']+allPeople().slice(0,state.pop).filter(p=>(assignments[p.key]||'')==='Лесоруб'&&(state.jobExperience[p.key]||0)>=20).length;state.wood+=gain;notes.push('лесорубы заготовили +'+gain+' древесины с учётом мастерства');}
   if(counts['Каменщик']){const gain=counts['Каменщик']+allPeople().slice(0,state.pop).filter(p=>(assignments[p.key]||'')==='Каменщик'&&(state.jobExperience[p.key]||0)>=20).length;state.stone+=gain;notes.push('каменщики добыли +'+gain+' камня с учётом мастерства');}
   if(counts['Ремесленник']&&state.tools){notes.push('ремесленник обслужил инструменты');}
   if(counts['Ремесленник']&&state.workshop&&state.wood>=2){state.wood-=2;state.boards=(state.boards||0)+1;notes.push('мастерская изготовила +1 обработанную заготовку');}
-  if(counts['Земледелец']&&state.grainField&&state.day%3===0){state.grain=(state.grain||0)+2;notes.push('зерновое поле дало +2 зерна');}
+  if(counts['Земледелец']&&state.grainField&&state.day%3===0){const grainGain=seasonName(state.day)==='Лето'?3:2;state.grain=(state.grain||0)+grainGain;notes.push('зерновое поле дало +'+grainGain+' зерна с учётом сезона');}
   if(counts['Мельник']&&state.mill&&(state.grain||0)>0){state.grain--;state.flour=(state.flour||0)+1;notes.push('мельник перемолол зерно в муку');}
   if(counts['Пекарь']&&state.hearth&&(state.flour||0)>0){state.flour--;state.bread=(state.bread||0)+1;state.food+=2;notes.push('пекарь испёк хлеб: +2 пищи');}
   if(counts['Строитель']){notes.push('строители укрепляют жилища');}
@@ -1143,15 +1147,19 @@ function nextDay(){
   foundNpcSettlements();
   advanceNpcWorld();
   applyDailyWork();
-  const dailyNeed=Math.max(1,Math.ceil(state.pop*0.65));
+  const baseNeed=Math.max(1,Math.ceil(state.pop*0.65));
+  const winterNeed=seasonName(state.day)==='Зима'?Math.max(0,Math.ceil(state.pop*(state.hearth?0.1:0.25))):0;
+  const dailyNeed=baseNeed+winterNeed;
   const preserved=state.granary?Math.max(0,Math.floor(dailyNeed*0.25)):0;
   state.food=Math.max(0,state.food-(dailyNeed-preserved));
   const season=seasonName(state.day).toLowerCase();
+  if((state.day-1)%90===0){const profile=seasonProfile();log('Смена сезона: '+profile.title+'. '+profile.effect);discover('Наступил сезон «'+seasonName(state.day)+'»: '+profile.description);}
   if(state.npcSettlements?.length) log('В долине продолжается жизнь соседей: '+state.npcSettlements.map(n=>n.name+' — '+n.population+' жителей').join('; ')+'.');
   if(state.field && state.day%3===0){
-    const harvest=state.tools?5:3;
+    const seasonalBonus=seasonName(state.day)==='Осень'?2:0;
+    const harvest=(state.tools?5:3)+seasonalBonus;
     state.food+=harvest;
-    log('Первые грядки дали небольшой урожай: +'+harvest+' пищи.');
+    log('Первые грядки дали урожай: +'+harvest+' пищи с учётом сезона.');
   }
   if(state.hearth && state.day%4===0){
     state.food+=1;
