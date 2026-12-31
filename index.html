@@ -441,6 +441,9 @@ const baseState={
   animals:1,
   jobs:['Осматривает долину','Укрепляет стоянку'],
   assignments:{eran:'Строитель',mira:'Собиратель',ilan:'Земледелец'},
+  extraResidents:[],
+  grain:0,
+  boards:0,
   discoveries:['На склонах долины найдены первые пригодные к посадке семена.','У реки замечены следы небольших стадных животных.'],
   logs:['На четвёртый день стоянка уже держится увереннее: появился порядок труда и постоянные маршруты вокруг лагеря.','Община закрепилась на высоком берегу Серой реки и начала осматриваться для долгой жизни.']
 };
@@ -476,6 +479,24 @@ const people=[
     today:'осматривает землю возле стоянки'
   }
 ];
+const residentNames=['Тарен','Лея','Орвин','Сена','Дарен','Элина','Бран','Нира','Кел','Арина','Вейр','Мара'];
+const residentSkills=['ремесло и обработка дерева','поиск растений и кореньев','рыболовство и речные промыслы','уход за животными','обработка камня','строительство жилищ'];
+function allPeople(){return people.concat(state.extraResidents||[]);}
+function addResident(){
+  state.extraResidents=state.extraResidents||[];
+  const index=state.extraResidents.length;
+  const name=residentNames[index%residentNames.length]+(index>=residentNames.length?' '+(Math.floor(index/residentNames.length)+1):'');
+  const key='settler'+(index+1);
+  const skill=residentSkills[index%residentSkills.length];
+  state.extraResidents.push({key,name,age:19+(index*7)%27,role:'переселенец общины',skill,tags:['Новый житель','Осваивается'],summary:'Недавно присоединился к общине. Постепенно находит своё место в общем хозяйстве.',today:'осваивается в поселении'});
+  state.assignments=state.assignments||{};state.assignments[key]=['Собиратель','Лесоруб','Земледелец','Каменщик'][index%4];
+  return state.extraResidents[state.extraResidents.length-1];
+}
+function householdFor(index){
+  if(index<2)return 'Общее укрытие';
+  const home=Math.floor((index-2)/2)+1;
+  return home===1?'Первая хижина':home===2?'Второй дом':home===3?'Третий дом':'Нужно новое жильё';
+}
 const jobOptions=['Собиратель','Земледелец','Лесоруб','Каменщик','Строитель','Ремесленник','Разведчик','Хранитель запасов'];
 const jobDescriptions={
   'Собиратель':'Ищет съедобные растения и пополняет запасы пищи.',
@@ -559,6 +580,13 @@ function knowledgeItems(){
   ];
 }
 function personPortrait(key){
+  if(key.startsWith('settler')){
+    const idx=parseInt(key.replace('settler',''),10)||1;
+    const skin=['#bd8e6c','#c99a75','#a9785c','#d0a17b'][idx%4];
+    const hair=['#34271f','#4b3328','#25231f','#66503a'][idx%4];
+    const cloth=['#59664b','#786044','#485b60','#665044'][idx%4];
+    return `<svg viewBox="0 0 180 230" role="img" aria-label="Портрет жителя"><defs><linearGradient id="gen${idx}" x2="0" y2="1"><stop stop-color="#958365"/><stop offset="1" stop-color="#26372c"/></linearGradient></defs><rect width="180" height="230" fill="url(#gen${idx})"/><path d="M0 165Q90 130 180 165V230H0Z" fill="#26372c"/><path d="M18 230Q25 166 68 151L90 170 112 151Q155 166 162 230Z" fill="${cloth}" stroke="#c5a77b" stroke-width="2"/><path d="M71 133h38v38Q90 182 71 166Z" fill="${skin}"/><ellipse cx="90" cy="91" rx="42" ry="55" fill="${skin}"/><path d="M48 91Q39 35 89 29Q137 33 132 92L120 65Q91 47 59 78Z" fill="${hair}"/><path d="M66 91h18m15 0h18" stroke="#382a22" stroke-width="3" stroke-linecap="round"/><ellipse cx="77" cy="101" rx="4" ry="3" fill="#211e1a"/><ellipse cx="106" cy="101" rx="4" ry="3" fill="#211e1a"/><path d="M90 103l-5 16 10 2M80 132q11 6 22 0" fill="none" stroke="#80523c" stroke-width="2"/><rect x="8" y="8" width="164" height="214" rx="7" fill="none" stroke="#d7c08f" stroke-opacity=".5"/></svg>`;
+  }
   if(key==='ilan'){
     return `<svg viewBox="0 0 180 230" aria-label="Портрет Илана" role="img">
       <defs><linearGradient id="bgI" x2="0" y2="1"><stop stop-color="#9b8968"/><stop offset=".58" stop-color="#56634c"/><stop offset="1" stop-color="#25352b"/></linearGradient><linearGradient id="clothI" x2="0" y2="1"><stop stop-color="#80684b"/><stop offset="1" stop-color="#30372b"/></linearGradient></defs>
@@ -631,7 +659,7 @@ function render(){
   $('housing').textContent=(state.hut?1:0)+(state.secondHouse?1:0)+(state.thirdHouse?1:0)+' дома · '+capacity+' мест';
   $('foodDays').textContent=Math.max(0,Math.floor(state.food/2))+' дней';
   $('nextGoal').textContent=nextGoal();
-  $('peopleCount').textContent=state.pop+' жителя';
+  $('peopleCount').textContent=state.pop+' жителей';
   $('mood').textContent=currentMood();
   $('health').textContent=currentHealth();
   $('employment').textContent=state.jobs.join(' · ');
@@ -656,11 +684,12 @@ function render(){
     village.innerHTML=art;
   }
 
-  const visiblePeople=people.slice(0,Math.min(state.pop,people.length));
+  while(allPeople().length<state.pop)addResident();
+  const visiblePeople=allPeople().slice(0,state.pop);
   $('peopleList').innerHTML=`<p class="people-intro">У каждого жителя есть собственная роль. Назначай занятия — община будет распределять силы между пищей, материалами, строительством и изучением долины.</p><div class="people-grid">${visiblePeople.map((p,i)=>{
     const job=(state.assignments||{})[p.key]||['Строитель','Собиратель','Земледелец'][i%3];
     const today=jobDescriptions[job]||p.today;
-    return `<article class="person-card"><div class="person-art">${personPortrait(p.key)}</div><div class="person-meta"><div class="person-sub">${i===0?'Основатель':i===1?'Хранительница общины':'Новый житель'}</div><h3>${p.name}</h3><p>${p.age} лет · ${p.role}</p><p>${p.summary}</p><div class="person-tags"><span>${p.skill}</span>${p.tags.map(t=>`<span>${t}</span>`).join('')}</div><div class="person-assignment"><label for="job-${p.key}">Назначение жителя</label><select id="job-${p.key}" onchange="assignRole('${p.key}',this.value)">${jobOptions.map(option=>`<option value="${option}" ${option===job?'selected':''}>${option}</option>`).join('')}</select></div><div class="person-condition">${today}</div></div></article>`;
+    return `<article class="person-card"><div class="person-art">${personPortrait(p.key)}</div><div class="person-meta"><div class="person-sub">${i===0?'Основатель':i===1?'Хранительница общины':'Новый житель'}</div><h3>${p.name}</h3><p>${p.age} лет · ${p.role}</p><p>${p.summary}</p><p class="person-output">Жильё: ${householdFor(i)}</p><div class="person-tags"><span>${p.skill}</span>${p.tags.map(t=>`<span>${t}</span>`).join('')}</div><div class="person-assignment"><label for="job-${p.key}">Назначение жителя</label><select id="job-${p.key}" onchange="assignRole('${p.key}',this.value)">${jobOptions.map(option=>`<option value="${option}" ${option===job?'selected':''}>${option}</option>`).join('')}</select></div><div class="person-condition">${today}</div></div></article>`;
   }).join('')}${state.pop>people.length?`<article class="person-card"><div class="person-art"><div style="height:100%;display:grid;place-items:center;font:64px Georgia;color:#e0c18b">♙</div></div><div class="person-meta"><div class="person-sub">Новые жители</div><h3>Ещё ${state.pop-people.length} человек</h3><p>Они уже входят в состав общины. Их имена и отдельные истории появятся по мере развития системы населения.</p></div></article>`:''}</div>`;
 
   const knowledge=knowledgeItems();
@@ -686,7 +715,7 @@ function assignRole(personKey,job){
   if(!jobOptions.includes(job))return;
   state.assignments=state.assignments||{};
   state.assignments[personKey]=job;
-  const person=people.find(p=>p.key===personKey);
+  const person=allPeople().find(p=>p.key===personKey);
   const msg=(person?person.name:'Житель')+' теперь работает: '+job.toLowerCase()+'.';
   log(msg);render();showToast(msg);
 }
@@ -830,19 +859,20 @@ function advanceNpcWorld(){
 function applyDailyWork(){
   const assignments=state.assignments||{};
   const counts={};
-  Object.values(assignments).slice(0,state.pop).forEach(job=>counts[job]=(counts[job]||0)+1);
+  allPeople().slice(0,state.pop).forEach(person=>{const job=assignments[person.key]||'Собиратель';counts[job]=(counts[job]||0)+1;});
   let notes=[];
   if(counts['Собиратель']){const gain=counts['Собиратель'];state.food+=gain;notes.push('сборщики принесли +'+gain+' пищи');}
   if(counts['Земледелец']&&state.field){const gain=counts['Земледелец'];state.food+=gain*2;notes.push('земледельцы принесли +'+gain*2+' пищи');}
   if(counts['Лесоруб']){state.wood+=counts['Лесоруб'];notes.push('лесорубы заготовили +'+counts['Лесоруб']+' древесины');}
   if(counts['Каменщик']){state.stone+=counts['Каменщик'];notes.push('каменщики добыли +'+counts['Каменщик']+' камня');}
   if(counts['Ремесленник']&&state.tools){notes.push('ремесленник обслужил инструменты');}
+  if(counts['Ремесленник']&&state.workshop&&state.wood>=2){state.wood-=2;state.boards=(state.boards||0)+1;notes.push('мастерская изготовила +1 обработанную заготовку');}
   if(counts['Строитель']){notes.push('строители укрепляют жилища');}
   if(counts['Разведчик']){notes.push('разведчик изучает новые участки долины');}
   if(counts['Хранитель запасов']&&state.food>0){state.food+=1;notes.push('хранитель сократил потери припасов');}
   if(state.hunting && counts['Разведчик']){state.food+=2;notes.push('охотничья группа добыла +2 пищи');}
   if(state.fishing){state.food+=1;notes.push('рыбаки принесли +1 пищу');}
-  if(state.granary && state.food>0){state.food+=1;notes.push('амбар сохранил +1 пищу');}
+  if(state.granary && state.food>0){notes.push('амбар защищает часть запасов от порчи');}
   if(notes.length)log('Работа жителей: '+notes.join('; ')+'.');
 }
 function nextDay(){
@@ -850,7 +880,9 @@ function nextDay(){
   foundNpcSettlements();
   advanceNpcWorld();
   applyDailyWork();
-  state.food=Math.max(0,state.food-2);
+  const dailyNeed=Math.max(1,Math.ceil(state.pop*0.65));
+  const preserved=state.granary?Math.max(0,Math.floor(dailyNeed*0.25)):0;
+  state.food=Math.max(0,state.food-(dailyNeed-preserved));
   const season=seasonName(state.day).toLowerCase();
   if(state.npcSettlements?.length) log('В долине продолжается жизнь соседей: '+state.npcSettlements.map(n=>n.name+' — '+n.population+' жителей').join('; ')+'.');
   if(state.field && state.day%3===0){
@@ -865,11 +897,13 @@ function nextDay(){
   const housingCapacity=2+(state.hut?2:0)+(state.secondHouse?2:0)+(state.thirdHouse?2:0);
   if(state.day>=6 && state.food>=14 && state.hut && state.pop===2){
     state.pop=3;
+    while(allPeople().length<state.pop)addResident();
     state.jobs=['Обустраивает новое место','Следит за огородом','Осматривает окрестности'];
     log('К общине примкнул одинокий странник, заметив устойчивое поселение у реки.');
     discover('Сильный костёр и новая хижина делают поселение заметным для других людей.');
   } else if(state.pop>=3 && state.pop<housingCapacity && state.food>=state.pop*5 && state.day%8===0){
     state.pop+=1;
+    addResident();
     log('К поселению присоединился новый переселенец. Свободное жильё и запасы позволили принять ещё одного человека.');
     discover('Община смогла принять нового жителя благодаря свободному месту и устойчивым запасам.');
   } else {
