@@ -128,7 +128,8 @@ main{padding-top:17px}.section-head h2{font-size:25px;letter-spacing:-.02em}
 <section class="page" id="settlement">
  <div class="section-head"><div><div class="eyebrow">Ваше поселение</div><h2>Устройство общины</h2></div><span class="pill" id="shelterState">Временное укрытие</span></div>
  <div class="panel"><div class="panel-title"><strong>Постройки и хозяйство</strong><span class="subtle">Развитие</span></div><div id="buildings"><div class="activity"><div class="portrait">⌂</div><div class="info"><b>Общее укрытие</b><small>Защищает от непогоды</small></div><span class="status">Есть</span></div></div></div>
- <div class="panel"><div class="panel-title"><strong>Хозяйственные возможности</strong></div><div class="actions"><button class="action" onclick="act('field')"><span class="ico">♧</span><b>Разметить участок</b><small>Подготовка первой грядки</small></button><button class="action" onclick="act('tools')"><span class="ico">⚒</span><b>Изготовить орудие</b><small>Потребуется камень и древесина</small></button><button class="action" onclick="act('pen')"><span class="ico">⌑</span><b>Соорудить загон</b><small>Для будущего приручения</small></button></div></div>
+ <div class="panel"><div class="panel-title"><strong>Хозяйственные возможности</strong></div><div class="actions"><button class="action" onclick="act('field')"><span class="ico">♧</span><b>Разметить участок</b><small>Подготовка первой грядки</small></button><button class="action" onclick="act('tools')"><span class="ico">⚒</span><b>Изготовить орудие</b><small>Потребуется камень и древесина</small></button><button class="action" onclick="act('pen')"><span class="ico">⌑</span><b>Соорудить загон</b><small>Для будущего приручения</small></button><button class="action" onclick="act('hearth')"><span class="ico">♨</span><b>Сложить очаг</b><small>2 камня · 2 древесины</small></button><button class="action" onclick="act('workshop')"><span class="ico">⚒</span><b>Поставить навес мастера</b><small>2 камня · 4 древесины</small></button><button class="action" onclick="act('well')"><span class="ico">◉</span><b>Обустроить колодец</b><small>5 камня · 2 древесины</small></button></div></div>
+ <div class="panel"><div class="panel-title"><strong>Путь развития</strong><span class="subtle">От стоянки к селению</span></div><div id="milestones"></div></div>
  <div class="panel"><div class="panel-title"><strong>Запасы общины</strong></div><div class="statgrid"><div class="stat"><small>Пища на текущем запасе</small><b id="foodDays">4 дня</b></div><div class="stat"><small>Жилища</small><b id="housing">1 место</b></div></div></div>
 </section>
 <section class="page" id="people">
@@ -151,7 +152,7 @@ main{padding-top:17px}.section-head h2{font-size:25px;letter-spacing:-.02em}
 </nav>
 </div>
 <script>
-const initialState={day:1,food:8,wood:3,stone:1,pop:2,shelter:false,field:false,tools:false,pen:false,plants:0,animals:0,discoveries:[],logs:['Двое людей обосновались в долине у Серой реки.'],jobs:['Осматривает окрестности','Ищет сухие ветви']};
+const initialState={day:1,food:8,wood:3,stone:1,pop:2,shelter:false,field:false,tools:false,pen:false,hearth:false,workshop:false,well:false,plants:0,animals:0,discoveries:[],logs:['Двое людей обосновались в долине у Серой реки.'],jobs:['Осматривает окрестности','Ищет сухие ветви']};
 let state={...initialState};
 try{const saved=localStorage.getItem("zhivoy-mir-save-v1");if(saved)state={...state,...JSON.parse(saved)}}catch(e){}
 const names=[{name:'Эран',age:27,role:'Первый житель общины',skill:'Собирательство',icon:'♙'},{name:'Мира',age:24,role:'Первая жительница общины',skill:'Наблюдательность',icon:'♙'}];
@@ -164,6 +165,39 @@ function showToast(message){let t=document.getElementById("toast");if(!t){t=docu
 function nextDay(){state.day++;state.food=Math.max(0,state.food-2);if(state.food===0){log('Запасы пищи иссякли. Общине необходимо срочно найти пропитание.')}else{log('Община пережила ещё один день. Люди распределили работу и пополнили знания о местности.')}if(state.field&&state.day%4===0){state.food+=2;log('Пробный участок дал небольшой первый урожай.')}render();}
 function zoomMap(dir){const svg=document.querySelector('.map-wrap svg');const scale=dir>0?1.12:.9;svg.style.transform='scale('+Math.min(1.35,Math.max(1,parseFloat(svg.dataset.zoom||'1')*scale))+')';svg.dataset.zoom=svg.style.transform.match(/[0-9.]+/)[0];svg.style.transformOrigin='center'}
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active',p.id===b.dataset.tab));window.scrollTo(0,0)}));
+
+/* Additional settlement systems — backward-compatible with existing saves */
+const baseAct=act;
+act=function(type){
+ if(!['hearth','workshop','well'].includes(type)){baseAct(type);return}
+ let msg='';
+ if(type==='hearth'){if(state.hearth)msg='Каменный очаг уже сложен.';else if(state.stone<2||state.wood<2)msg='Для очага нужно 2 камня и 2 древесины.';else{state.stone-=2;state.wood-=2;state.hearth=true;discover('Община освоила устройство постоянного каменного очага.');msg='Сложен каменный очаг. Теперь можно поддерживать тепло и готовить пищу.'}}
+ if(type==='workshop'){if(state.workshop)msg='Навес мастера уже построен.';else if(state.stone<2||state.wood<4)msg='Нужно 2 камня и 4 древесины.';else{state.stone-=2;state.wood-=4;state.workshop=true;discover('Появилось постоянное место для обработки дерева и камня.');msg='Поставлен навес мастера. Теперь община готова к более сложным орудиям.'}}
+ if(type==='well'){if(state.well)msg='Колодец уже обустроен.';else if(state.stone<5||state.wood<2)msg='Для колодца нужно 5 камня и 2 древесины.';else{state.stone-=5;state.wood-=2;state.well=true;discover('Община обустроила постоянный источник воды.');msg='Обустроен колодец. Вода теперь доступна рядом с жилищем.'}}
+ log(msg);render();showToast(msg);
+};
+const originalNextDay=nextDay;
+nextDay=function(){
+ state={...initialState,...state};state.day++;state.food=Math.max(0,state.food-2);
+ const seasons=['Весна','Лето','Осень','Зима'];const season=seasons[Math.floor(((state.day-1)%360)/90)];
+ if(state.food===0)log('Запасы пищи иссякли. Общине необходимо срочно найти пропитание.');
+ else log('Наступил '+season.toLowerCase()+'. Жители распределили работу и продолжили осваивать долину.');
+ if(state.field&&state.day%4===0){const harvest=state.hearth?4:2;state.food+=harvest;log('Пробный участок дал небольшой урожай: +'+harvest+' пищи.')}
+ if(state.well&&state.day%7===0)log('Колодец обеспечил общину чистой водой.');
+ if(state.day===2)log('Первое утро новой общины. Пора выбрать, что станет основой поселения: хозяйство, ремесло или защита.');
+ if(state.day%30===0)log('Прошёл месяц. Сезонные наблюдения помогут общине лучше планировать запасы.');
+ render();
+};
+function renderMilestones(){
+ const host=$('milestones');if(!host)return;
+ const items=[['⌂','Надёжное жилище',!!state.shelter,'Укрепить укрытие и защитить жителей'],['♨','Постоянный очаг',!!state.hearth,'Освоить тепло и приготовление пищи'],['♧','Первые посадки',!!state.field,'Подготовить участок и дождаться урожая'],['⚒','Ремесленный навес',!!state.workshop,'Создать место для изготовления орудий'],['◉','Источник воды',!!state.well,'Обустроить колодец для общины']];
+ host.innerHTML=items.map(x=>'<div class="milestone"><div class="mile-icon">'+x[0]+'</div><div class="mile-copy"><b>'+x[1]+'</b><small>'+x[3]+'</small></div><span class="mile-state">'+(x[2]?'Готово':'Впереди')+'</span></div>').join('');
+}
+const originalRender=render;
+render=function(){originalRender();const day=$('artDay');if(day)day.textContent='ДЕНЬ '+state.day;renderMilestones();
+ const host=$('buildings');if(host){const extras=[['hearth','♨','Каменный очаг','Постоянный источник тепла'],['workshop','⚒','Навес мастера','Обработка дерева и камня'],['well','◉','Колодец','Постоянный источник воды']];extras.forEach(x=>{if(state[x[0]]&&!host.innerHTML.includes(x[2]))host.innerHTML+='<div class="activity"><div class="portrait">'+x[1]+'</div><div class="info"><b>'+x[2]+'</b><small>'+x[3]+'</small></div><span class="status">Есть</span></div>'})}
+};
+
 render();
 </script>
 </body></html>
