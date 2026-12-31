@@ -114,7 +114,7 @@ main{flex:1;padding:16px 14px 98px}
 .helper{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
 .panel .panel-title strong{letter-spacing:.01em}
 .actions{margin-top:4px}
-.npc-map-pins{position:absolute;inset:0;pointer-events:none}
+.npc-map-pins{position:absolute;inset:0;pointer-events:none}.territory-layer{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}.territory-legend{display:flex;flex-wrap:wrap;gap:8px;margin:9px 3px 0;color:#b9c1ae;font-size:10px}.territory-legend span{display:inline-flex;align-items:center;gap:5px}.territory-legend i{width:12px;height:7px;border:1px solid #d5bd85;background:rgba(195,161,106,.22);display:inline-block;border-radius:2px}.territory-legend i.other{border-color:#9bb39b;background:rgba(117,151,119,.2)}
 .npc-map-pin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;color:#f1e5ce;font-size:9px;text-shadow:0 2px 5px #111;border:1px solid rgba(218,190,133,.6);background:rgba(17,25,19,.88);border-radius:999px;padding:4px 7px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.4)}
 .npc-map-pin i{display:block;width:6px;height:6px;border-radius:50%;background:#dfbd7d;box-shadow:0 0 8px #e6c88f}
 .npc-settlement{padding:11px 0;border-top:1px solid rgba(87,100,85,.3)}
@@ -196,10 +196,12 @@ main{flex:1;padding:16px 14px 98px}
           <circle cx="152" cy="252" r="7" fill="#c49f6a" opacity=".55"/>
           <text x="165" y="257" font-size="10" font-family="Georgia" fill="#dfd7bf" stroke="#25342b" stroke-width="3" paint-order="stroke">ДАЛЬНИЕ КОСТРЫ</text>
         </svg>
+        <svg id="territoryLayer" class="territory-layer" viewBox="0 0 700 430" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div id="npcMapPins" class="npc-map-pins"></div>
         <div class="map-tools"><button onclick="zoomMap(1)" aria-label="Приблизить">＋</button><button onclick="zoomMap(-1)" aria-label="Отдалить">－</button></div>
         <div class="map-caption"><div><strong style="font:20px Georgia,serif;display:block">Континент только пробуждается</strong><small>Другие поселения ещё далеки, но уже видны следы чьей-то жизни</small></div><span class="day-chip">РАННЯЯ ЭПОХА</span></div>
       </div>
+      <div class="territory-legend"><span><i></i> Земли вашей общины</span><span><i class="other"></i> Соседние владения</span><span>Границы меняются по мере роста поселений</span></div>
       <div class="scene-card panel" style="padding:0;background:#1b241e;margin-top:12px">
         <svg viewBox="0 0 700 380" role="img" aria-label="Поселение у реки">
           <defs>
@@ -647,6 +649,7 @@ function seasonName(day){const cycle=(day-1)%360; if(cycle<90)return 'Весна
 function stageName(){
   const score=(state.shelter?1:0)+(state.hearth?1:0)+(state.field?1:0)+(state.tools?1:0)+(state.hut?1:0)+(state.pen?1:0)+(state.workshop?1:0)+(state.well?1:0);
   const infrastructure=[state.storehouse,state.granary,state.road,state.hunting,state.fishing,state.herbHut,state.market,state.meetingHall,state.watchtower].filter(Boolean).length;
+  if(state.pop>=12 && state.councilLevel && state.market && state.meetingHall && (state.claimedLand||1)>=4 && state.watchtower) return 'Раннее государство';
   if(score>=8 && infrastructure>=5 && state.pop>=7 && state.thirdHouse && state.market && state.meetingHall && state.road) return 'Торговый посёлок';
   if(score>=6 && infrastructure>=3 && state.pop>=4 && state.secondHouse) return 'Малая деревня';
   if(score>=4 || infrastructure>=2) return 'Постоянное поселение';
@@ -809,6 +812,15 @@ function render(){
   $('npcCount').textContent=settlements.length+' поселений';
   $('npcList').innerHTML=settlements.map(n=>{const known=!!(state.contacts||{})[n.id];return `<article class="npc-settlement"><div class="npc-top"><b>${n.name}</b><span class="npc-stage">${known?'Контакт установлен':(n.relation||'Неизвестны')}</span></div><div class="npc-meta">${n.population} жителей · основано в день ${n.foundedDay||1} · занятие: ${n.focus||'Освоение местности'} · запасы: пища ${n.food||0}, древесина ${n.wood||0}, камень ${n.stone||0}</div><div class="npc-buildings">${(n.buildings||[]).length?(n.buildings||[]).map(b=>'<span>'+b+'</span>').join(''):'<span>Пока без постоянных построек</span>'}</div><div class="npc-last">${n.last||'Группа осматривает местность'}</div><div class="actions">${known?`<button class="action" onclick="tradeWithSettlement('${n.id}','foodWood')">3 пищи → 2 древесины</button><button class="action" onclick="tradeWithSettlement('${n.id}','woodStone')">3 древесины → 2 камня</button>`:`<button class="action" onclick="contactSettlement('${n.id}')">Отправить посольство</button>`}</div></article>`;}).join('');
   $('npcMapPins').innerHTML=settlements.map(n=>`<div class="npc-map-pin" style="left:${n.x||50}%;top:${n.y||50}%"><i></i>${n.name}</div>`).join('');
+  const territorySvg=$('territoryLayer');
+  if(territorySvg){
+    const palette=['#9bb39b','#c49b70','#9caaa8','#c0b27d','#a88f9c','#8da8b7','#b2a17d','#8fa88a'];
+    const polygon=(cx,cy,r,index)=>Array.from({length:9},(_,j)=>{const a=(Math.PI*2*j/9)+index*.37;const wobble=0.82+(((j*7+index*3)%5)/10);return (cx+Math.cos(a)*r*wobble).toFixed(1)+','+(cy+Math.sin(a)*r*.72*wobble).toFixed(1)}).join(' ');
+    const ownR=Math.min(25,9+Math.sqrt(Math.max(1,state.claimedLand||1))*4+Math.max(0,state.pop-2)*.22);
+    let shapes=`<polygon points="${polygon(332,228,ownR,0)}" fill="#c5a36d" fill-opacity=".19" stroke="#e1c28a" stroke-width="2.2" stroke-dasharray="7 4"/><circle cx="332" cy="228" r="5" fill="#f0d39a" stroke="#30291f" stroke-width="2"/>`;
+    settlements.forEach((n,i)=>{const cx=(Number(n.x)||50)*7,cy=(Number(n.y)||50)*4.3;const radius=Math.min(19,5+Math.sqrt(Math.max(2,n.population))*2.2+(n.stage==='Раннее государство'?4:0));const color=palette[i%palette.length];shapes+=`<polygon points="${polygon(cx,cy,radius,i+1)}" fill="${color}" fill-opacity=".15" stroke="${color}" stroke-opacity=".88" stroke-width="${n.stage==='Раннее государство'?2.8:1.6}" ${n.stage==='Раннее государство'?'':'stroke-dasharray="5 4"'}/><circle cx="${cx}" cy="${cy}" r="${n.stage==='Раннее государство'?6:4}" fill="${color}" stroke="#172019" stroke-width="2"/>`;});
+    territorySvg.innerHTML=shapes;
+  }
   const entries=Object.entries(state.treaties||{}).flatMap(([id,t])=>Object.keys(t||{}).map(k=>({id,k,v:t[k]})));
   $('influenceValue').textContent=state.influence||0;$('treatyCount').textContent=entries.length;
   $('diplomacyList').innerHTML=settlements.filter(n=>(state.contacts||{})[n.id]).map(n=>{const c=state.contacts[n.id],t=(state.treaties||{})[n.id]||{},labels=[];if(t.nonAggression)labels.push('Ненападение до дня '+t.nonAggression.until);if(t.tradeRoute)labels.push('Торговый путь: караван раз в 5 дней');if(t.cooperation)labels.push('Совместные работы до дня '+t.cooperation.until);return '<div class="npc-settlement"><div class="npc-top"><b>'+n.name+'</b><span class="npc-stage">Доверие '+(c.trust||1)+'/5</span></div><div class="npc-meta">'+(labels.join(' · ')||'Пока действует только знакомство')+'</div><div class="actions"><button class="action" onclick="proposeDiplomacy(\''+n.id+'\',\'pact\')"><b>Договор о ненападении</b><small>30 дней · доверие от 2</small></button><button class="action" onclick="proposeDiplomacy(\''+n.id+'\',\'route\')"><b>Открыть торговый путь</b><small>Нужны рынок, дорога и 2 древесины</small></button><button class="action" onclick="proposeDiplomacy(\''+n.id+'\',\'cooperation\')"><b>Совместные работы</b><small>20 дней · 4 жителя · доверие от 3</small></button></div></div>';}).join('')||'<div class="helper">Сначала отправь посольство к одному из соседей.</div>';
@@ -1041,7 +1053,7 @@ function advanceNpcWorld(){
       else if(work===1){n.wood=(n.wood||0)+1;n.focus='Заготовка древесины';n.last='Заготовили жерди и хворост для будущих укрытий';}
       else if(work===2){n.stone=(n.stone||0)+1;n.focus='Обработка камня';n.last='Нашли подходящий камень и подготовили орудия';}
       else {n.focus=n.focus||'Освоение местности';n.last='Осматривают окрестности и выбирают место для жилья';}
-      if(state.day%(5+(i%3))===0&&n.food>=4&&n.population<30){
+      if(state.day%(5+(i%3))===0&&n.food>=4&&n.population<60){
         n.population+=1;
         n.food=Math.max(0,n.food-2);
         n.last='К группе присоединились новые люди; община постепенно растёт';
@@ -1062,6 +1074,18 @@ function advanceNpcWorld(){
     if(n.population>=14&&n.progress>=18&&!n.buildings.includes('Частокол')){
       n.buildings.push('Частокол');n.stage='Укреплённое селение';
       n.last='Жители возвели частокол и организовали дозор';
+    }
+    if(n.population>=18&&n.progress>=28&&!n.buildings.includes('Торговый двор')){
+      n.buildings.push('Торговый двор');n.stage='Торговое селение';
+      n.last='Появился постоянный торговый двор: соседи обмениваются запасами и ремесленными изделиями';
+    }
+    if(n.population>=20&&n.progress>=35&&!n.buildings.includes('Совет старейшин')){
+      n.buildings.push('Совет старейшин');n.stage='Протогосударство';
+      n.last='Старейшины и главы хозяйств учредили постоянный совет для общих решений';
+    }
+    if(n.population>=24&&n.progress>=50&&n.buildings.includes('Торговый двор')&&n.buildings.includes('Совет старейшин')){
+      n.stage='Раннее государство';
+      n.last='Община объединила окрестные земли, торговлю и управление в раннее государство';
     }
   });
 }
