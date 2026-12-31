@@ -363,6 +363,33 @@ main{flex:1;padding:16px 14px 98px}
         <button class="secondary" onclick="resetProgress()">Сбросить сохранение и начать заново</button>
         <div class="helper">Сбор ресурсов и строительство теперь разделены. Можно сначала подготовить материалы, затем перейти к постройкам — или наоборот, если запасов хватает.</div>
       </div>
+      <div class="panel">
+        <div class="panel-title"><strong>Животноводство и пастбища</strong><span>Стадо, корм и ремесленные ресурсы</span></div>
+        <div class="actions">
+          <button class="action" onclick="act('domesticate')"><span class="ico">♞</span><b>Приручить животных</b><small>Нужен загон и 3 пищи · начать с пары животных</small></button>
+          <button class="action" onclick="act('pasture')"><span class="ico">⌁</span><b>Обустроить пастбище</b><small>5 древесины и 2 камня · стадо растёт устойчивее</small></button>
+        </div>
+        <div class="statgrid"><div class="stat"><small>Голов скота</small><b id="herdCount">0</b></div><div class="stat"><small>Молоко</small><b id="milkCount">0</b></div><div class="stat"><small>Шерсть</small><b id="woolCount">0</b></div><div class="stat"><small>Участки</small><b id="landCount">1</b></div></div>
+        <div class="helper">Стадо требует ухода. Молоко поступает через день, шерсть — сезонными партиями; пастбище ускоряет прирост стада.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><strong>Совет общины</strong><span>Первые институты управления</span></div>
+        <div class="statgrid"><div class="stat"><small>Уровень совета</small><b id="councilLevel">Не учреждён</b></div><div class="stat"><small>Влияние</small><b id="governanceInfluence">0</b></div></div>
+        <div class="actions">
+          <button class="action" onclick="act('council')"><span class="ico">⚖</span><b>Учредить совет</b><small>Дом собраний и 4 взрослых жителя · 4 древесины</small></button>
+          <button class="action" onclick="act('foodPolicy')"><span class="ico">▤</span><b>Приоритет запасов</b><small>Совет направляет труд на устойчивое снабжение</small></button>
+          <button class="action" onclick="act('buildPolicy')"><span class="ico">⌂</span><b>Приоритет строительства</b><small>Совет направляет труд на развитие инфраструктуры</small></button>
+        </div>
+        <div class="helper" id="policySummary">Община пока принимает решения совместно, без постоянного совета.</div>
+      </div>
+      <div class="panel">
+        <div class="panel-title"><strong>Освоение территории</strong><span>За пределами жилой зоны</span></div>
+        <div class="actions">
+          <button class="action" onclick="act('claimLand')"><span class="ico">⚑</span><b>Разметить новый участок</b><small>3 древесины и 2 камня · расширить хозяйственные земли</small></button>
+          <button class="action" onclick="act('bridge')"><span class="ico">⌁</span><b>Построить мост</b><small>6 древесины и 3 камня · соединить берега реки</small></button>
+        </div>
+        <div class="helper" id="territorySummary">Новые участки открывают место для будущих полей, пастбищ и дорог.</div>
+      </div>
     </section>
 
     <section class="page" id="people">
@@ -469,6 +496,14 @@ const baseState={
   boards:0,
   flour:0,
   bread:0,
+  herd:0,
+  milk:0,
+  wool:0,
+  pasture:false,
+  bridge:false,
+  claimedLand:1,
+  councilLevel:0,
+  policies:{food:'balanced',labor:'balanced'},
   grainField:false,
   mill:false,
   contacts:{},
@@ -569,7 +604,9 @@ const jobDescriptions={
   'Разведчик':'Изучает окрестности, тропы и новые места для освоения.',
   'Хранитель запасов':'Следит за пищей и распределением припасов.',
   'Мельник':'Перерабатывает зерно в муку при наличии мельницы.',
-  'Пекарь':'Выпекает хлеб из муки, если есть очаг.'
+  'Пекарь':'Выпекает хлеб из муки, если есть очаг.',
+  'Скотник':'Ухаживает за стадом, получает молоко и шерсть.',
+  'Старейшина':'Участвует в совете и помогает принимать решения.'
 };
 
 const $=id=>document.getElementById(id);
@@ -731,6 +768,9 @@ function render(){
   $('peopleCount').textContent=state.pop+' жителей';
   const living=allPeople().slice(0,state.pop);const bonds=new Set(Object.entries(state.familyBonds||{}).filter(([a,b])=>a<b).map(([a])=>a));$('familyCount').textContent=bonds.size;$('childCount').textContent=living.filter(p=>p.age<14).length;$('adultCount').textContent=living.filter(p=>p.age>=14).length;$('averageAge').textContent=living.length?Math.round(living.reduce((sum,p)=>sum+p.age,0)/living.length)+' лет':'—';
   $('grainStock').textContent=state.grain||0;$('flourStock').textContent=state.flour||0;$('breadStock').textContent=state.bread||0;$('boardStock').textContent=state.boards||0;
+  $('herdCount').textContent=state.herd||0;$('milkCount').textContent=state.milk||0;$('woolCount').textContent=state.wool||0;$('landCount').textContent=state.claimedLand||1;$('councilLevel').textContent=state.councilLevel?'Уровень '+state.councilLevel:'Не учреждён';$('governanceInfluence').textContent=state.influence||0;
+  $('policySummary').textContent=state.councilLevel?'Действует совет. Приоритет: '+(state.policies.food==='reserve'?'продовольственные запасы':'сбалансированное снабжение')+'; '+(state.policies.labor==='build'?'строительство и дороги':'сбалансированное распределение труда')+'.':'Община пока принимает решения совместно, без постоянного совета.';
+  $('territorySummary').textContent='Освоено участков: '+(state.claimedLand||1)+'. '+(state.bridge?'Мост соединяет берега реки.':'Переправа через реку остаётся естественным ограничением.') ;
   $('mood').textContent=currentMood();
   $('health').textContent=currentHealth();
   $('employment').textContent=state.jobs.join(' · ');
@@ -905,6 +945,20 @@ function act(type){
       if(state.meetingHall){msg='Дом собраний уже построен.';break;}if(state.wood<6||state.stone<4){msg='Для дома собраний нужно 6 древесины и 4 камня.';break;}state.wood-=6;state.stone-=4;state.meetingHall=true;discover('Появился дом собраний — жители получили постоянное место для общих решений.');msg='Построен дом собраний.';break;
     case 'watchtower':
       if(state.watchtower){msg='Дозорная башня уже построена.';break;}if(state.wood<5||state.stone<3){msg='Для башни нужно 5 древесины и 3 камня.';break;}state.wood-=5;state.stone-=3;state.watchtower=true;discover('Над долиной поднялась дозорная башня, с которой видны дальние тропы.');msg='Построена дозорная башня.';break;
+    case 'domesticate':
+      if(state.herd){msg='В общине уже есть приручённое стадо.';break;}if(!state.pen){msg='Сначала нужен загон.';break;}if(state.food<3){msg='Для обмена и корма нужно 3 пищи.';break;}state.food-=3;state.herd=2;discover('Община приручила первую пару животных. Появилось начало собственного стада.');msg='Первая пара животных поселилась в загоне.';break;
+    case 'pasture':
+      if(state.pasture){msg='Пастбище уже обустроено.';break;}if(state.wood<5||state.stone<2){msg='Для пастбища нужно 5 древесины и 2 камня.';break;}state.wood-=5;state.stone-=2;state.pasture=true;discover('За пределами жилой зоны огорожено пастбище для стада.');msg='Пастбище обустроено.';break;
+    case 'council':
+      if(state.councilLevel){msg='Совет уже учреждён.';break;}if(!state.meetingHall||state.pop<4||allPeople().slice(0,state.pop).filter(p=>p.age>=14).length<4){msg='Нужны дом собраний и не менее четырёх взрослых жителей.';break;}if(state.wood<4){msg='Для учреждения совета нужно 4 древесины.';break;}state.wood-=4;state.councilLevel=1;state.influence=(state.influence||0)+2;discover('В доме собраний учреждён совет общины. Старшие и мастера получили постоянное место для обсуждения общих дел.');msg='Совет общины учреждён.';break;
+    case 'foodPolicy':
+      if(!state.councilLevel){msg='Сначала учреди совет общины.';break;}state.policies.food='reserve';state.assignments=state.assignments||{};const foodWorker=allPeople().slice(0,state.pop).find(p=>p.age>=14);if(foodWorker)state.assignments[foodWorker.key]='Собиратель';msg='Совет установил приоритет продовольственных запасов.';break;
+    case 'buildPolicy':
+      if(!state.councilLevel){msg='Сначала учреди совет общины.';break;}state.policies.labor='build';const builder=allPeople().slice(0,state.pop).find(p=>p.age>=14);if(builder)state.assignments[builder.key]='Строитель';msg='Совет направил часть труда на строительство и дороги.';break;
+    case 'claimLand':
+      if(state.wood<3||state.stone<2){msg='Для нового участка нужно 3 древесины и 2 камня.';break;}state.wood-=3;state.stone-=2;state.claimedLand=(state.claimedLand||1)+1;discover('Община обозначила новый освоенный участок и проложила к нему тропу.');msg='Новый участок включён в хозяйственные земли.';break;
+    case 'bridge':
+      if(state.bridge){msg='Мост уже построен.';break;}if(state.wood<6||state.stone<3){msg='Для моста нужно 6 древесины и 3 камня.';break;}state.wood-=6;state.stone-=3;state.bridge=true;state.claimedLand=(state.claimedLand||1)+1;discover('Через Серую реку перекинут первый мост. Освоение противоположного берега стало безопаснее.');msg='Мост через реку построен.';break;
     case 'workshop':
       if(state.workshop){msg='Навес мастера уже построен.'; break;}
       if(state.wood<4||state.stone<3){msg='Для навеса мастера нужно 4 древесины и 3 камня.'; break;}
@@ -994,6 +1048,10 @@ function applyDailyWork(){
   if(counts['Хранитель запасов']&&state.food>0){state.food+=1;notes.push('хранитель сократил потери припасов');}
   if(state.hunting && counts['Разведчик']){state.food+=2;notes.push('охотничья группа добыла +2 пищи');}
   if(state.fishing){state.food+=1;notes.push('рыбаки принесли +1 пищу');}
+  if(counts['Скотник']&&state.herd>0){if(state.day%2===0){state.milk=(state.milk||0)+Math.max(1,Math.floor(state.herd/2));notes.push('скотники получили молоко');}if(state.day%5===0&&state.herd>=2){state.wool=(state.wool||0)+1;notes.push('получена шерсть');}}
+  if(state.herd>0&&state.day%3===0){state.food=Math.max(0,state.food-Math.ceil(state.herd/5));}
+  if(state.pasture&&state.herd>0&&state.day%20===0&&state.herd<20){state.herd+=1;log('На пастбище родился молодняк; стадо выросло до '+state.herd+' голов.');}
+  if(state.councilLevel&&state.day%10===0){state.influence=(state.influence||0)+1;log('Совет общины собрался и укрепил доверие к общим решениям.');}
   if(state.granary && state.food>0){notes.push('амбар защищает часть запасов от порчи');}
   if(notes.length)log('Работа жителей: '+notes.join('; ')+'.');
 }
