@@ -22,6 +22,30 @@ main{padding:14px 14px 96px;flex:1}.section-head{display:flex;justify-content:sp
 .page{display:none}.page.active{display:block}.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}.stat{padding:12px;border-radius:10px;background:#202a23;border:1px solid #354137}.stat small{color:var(--muted);display:block;font-size:10px}.stat b{font:20px Georgia,serif}.log{font-size:12px;color:#c5c6b8;padding:8px 0;border-bottom:1px solid #303a31}.log:last-child{border:0}.log time{color:var(--gold);font-size:10px;margin-right:8px}
 .primary{border:1px solid #8a7952;background:linear-gradient(135deg,#796746,#4d503b);border-radius:10px;padding:11px 14px;font-weight:600;width:100%;margin-top:10px}.empty{padding:22px;text-align:center;color:var(--muted)}
 @media(min-width:600px){main{padding:20px}.map-wrap svg{min-height:360px}.actions{grid-template-columns:repeat(3,1fr)}}
+/* premium world presentation */
+:root{--bg:#0b100d;--panel:#171f19;--panel2:#202b22;--line:#3d493c;--text:#eee9dc;--muted:#a9aa99;--gold:#d0ad70;--green:#91a17a}
+body{background:radial-gradient(ellipse at 50% -18%,#354436 0,#151d17 42%,#090e0b 100%);letter-spacing:.005em}
+header{background:#101711ed;border-bottom-color:#46503f}
+.brand{font-size:23px;letter-spacing:.09em;text-shadow:0 2px 18px #c4a46a33}
+.resources .res{background:linear-gradient(145deg,#222d24,#141b16);border-color:#46503e;box-shadow:inset 0 1px #ffffff08}
+main{padding-top:17px}.section-head h2{font-size:25px;letter-spacing:-.02em}
+.map-wrap{border-color:#64705a;box-shadow:0 18px 42px #0009,inset 0 0 0 1px #ffffff12}
+.panel{background:linear-gradient(150deg,#222d24ed,#141b16f5);border-color:#465344;box-shadow:0 9px 24px #0003,inset 0 1px #ffffff08}
+.action{background:linear-gradient(145deg,#2c3a2e,#1b261e);border-color:#50614c;box-shadow:inset 0 1px #ffffff0b}
+.action:active{transform:translateY(1px) scale(.985)}
+.portrait{background:linear-gradient(145deg,#7e765c,#354537);border-color:#8d896d;box-shadow:0 4px 12px #0005}
+.tabs{background:#0d140fee;border-top-color:#465142}.tab.active{color:#e1c18a}
+.pill{background:#5b4d321c;border-color:#85704a;color:#e0c58f}
+.settlement-art{position:relative;overflow:hidden;border:1px solid #6b7156;border-radius:16px;background:#1a261e;box-shadow:0 18px 40px #0008;margin:12px 0}
+.settlement-art svg{display:block;width:100%;height:auto;min-height:205px}
+.art-shade{position:absolute;inset:45% 0 0;background:linear-gradient(0deg,#0b100de8,transparent);pointer-events:none}
+.art-caption{position:absolute;left:13px;right:13px;bottom:11px;display:flex;align-items:end;justify-content:space-between;gap:10px;text-shadow:0 2px 8px #000}
+.art-caption strong{font:20px Georgia,serif;display:block}.art-caption small{font-size:10px;color:#d4d0bd}
+.art-caption .day-chip{font-size:10px;color:#ead6a7;border:1px solid #d5bd85aa;background:#172018b8;border-radius:20px;padding:5px 8px;white-space:nowrap}
+.milestone{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid #344034}
+.mile-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#394a39;border:1px solid #68775a;font-size:16px;flex:none}
+.mile-copy{flex:1;min-width:0}.mile-copy b{display:block;font-size:12px}.mile-copy small{color:var(--muted);font-size:10px}.mile-state{font-size:10px;color:var(--gold);white-space:nowrap}
+@media(min-width:600px){.settlement-art svg{min-height:300px}}
 </style>
 </head>
 <body>
@@ -63,7 +87,35 @@ main{padding:14px 14px 96px;flex:1}.section-head{display:flex;justify-content:sp
  <div class="map-tools"><button aria-label="Приблизить" onclick="zoomMap(1)">＋</button><button aria-label="Отдалить" onclick="zoomMap(-1)">－</button></div>
  <div class="map-caption">◈ Исследовано: окрестности поселения</div>
  </div>
- <div class="panel"><div class="panel-title"><strong>Положение общины</strong><span class="pill">Самоуправление</span></div><div class="statgrid"><div class="stat"><small>Местность</small><b>Речная долина</b></div><div class="stat"><small>Плодородие</small><b>Хорошее</b></div><div class="stat"><small>Климат</small><b>Умеренный</b></div><div class="stat"><small>Опасности</small><b>Не изучены</b></div></div></div>
+ <div class="settlement-art" aria-label="Вид на поселение">
+<svg viewBox="0 0 700 330" role="img">
+<defs>
+<linearGradient id="sky" x2="0" y2="1"><stop stop-color="#697b72"/><stop offset=".48" stop-color="#c59a67"/><stop offset="1" stop-color="#596b4d"/></linearGradient>
+<linearGradient id="ground" x2="0" y2="1"><stop stop-color="#6f7951"/><stop offset="1" stop-color="#263d2d"/></linearGradient>
+<linearGradient id="river" x2="1" y2="1"><stop stop-color="#9aafa0"/><stop offset=".5" stop-color="#496d6c"/><stop offset="1" stop-color="#263f43"/></linearGradient>
+<linearGradient id="roof" x2="0" y2="1"><stop stop-color="#8d6948"/><stop offset="1" stop-color="#49382d"/></linearGradient>
+<linearGradient id="wood" x2="0" y2="1"><stop stop-color="#98714b"/><stop offset="1" stop-color="#4b3929"/></linearGradient>
+<filter id="mist"><feGaussianBlur stdDeviation="13"/></filter>
+<pattern id="fieldlines" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M0 13L13 0" stroke="#d3bd78" stroke-opacity=".28" stroke-width="2"/></pattern>
+</defs>
+<rect width="700" height="330" fill="url(#sky)"/><circle cx="548" cy="65" r="31" fill="#f3d9a1" opacity=".8"/>
+<path d="M0 146L75 76 129 123 206 57 284 135 360 70 447 136 540 72 700 141V230H0Z" fill="#465a4b"/>
+<path d="M0 157L78 103 130 146 207 83 283 152 362 99 448 157 545 104 700 158V245H0Z" fill="#344c3d"/>
+<path d="M0 183Q120 139 223 181T430 172T700 175V330H0Z" fill="url(#ground)"/>
+<path d="M-20 177Q90 164 180 201T354 212 515 180 730 213L730 270Q570 242 500 257T310 255 140 244-20 270Z" fill="url(#river)"/>
+<path d="M0 210Q110 196 186 224T362 235 520 206 700 233" fill="none" stroke="#d0d5bd" stroke-opacity=".35" stroke-width="2"/>
+<g fill="#203a2b" stroke="#82916b" stroke-width="2"><path d="M22 182l25-57 28 57zM53 190l26-66 32 66zM108 174l22-52 27 52zM615 178l27-64 32 64zM657 192l22-52 25 52zM15 209l20-45 24 45zM85 211l22-54 25 54zM582 205l25-56 29 56z"/></g>
+<path d="M0 255L700 242V330H0Z" fill="#32432d"/><path d="M430 240l170-10 85 100H388Z" fill="url(#fieldlines)"/>
+<path d="M74 267L198 247 303 274 411 255 523 281" fill="none" stroke="#4c3828" stroke-width="7"/><path d="M74 260L198 240 303 267 411 248 523 274" fill="none" stroke="#b18a5a" stroke-width="3"/>
+<g stroke="#c09a69" stroke-width="3"><path d="M94 251v22M132 245v22M171 243v21M211 248v23M250 258v22M291 263v22M333 261v20M374 254v22M415 249v22M460 258v22M500 268v22"/></g>
+<g transform="translate(280 142)"><ellipse cy="70" rx="82" ry="17" fill="#18251a" opacity=".5"/><path d="M-67 15L0-33 70 14V69H-67Z" fill="url(#wood)" stroke="#d1ad78" stroke-width="2"/><path d="M-78 16L0-48 82 16 66 23 0-25-63 25Z" fill="url(#roof)" stroke="#b58a5b" stroke-width="2"/><path d="M-50 24V64M-23 23V65M28 22V65M53 22V65" stroke="#d0a878" stroke-width="5"/><path d="M-7 43h17v26H-7Z" fill="#30251d"/><path d="M-56 37h15v14h-15zM36 36h15v14H36z" fill="#e1b77a" opacity=".65"/></g>
+<g transform="translate(140 197)"><ellipse cy="48" rx="49" ry="11" fill="#18231a" opacity=".45"/><path d="M-39 5L0-24 40 5V43H-39Z" fill="#75573a" stroke="#c29a6c" stroke-width="2"/><path d="M-48 6L0-35 48 6 36 11 0-19-36 11Z" fill="url(#roof)" stroke="#b88c5d" stroke-width="2"/><path d="M-7 22h15v21H-7Z" fill="#33271d"/></g>
+<g transform="translate(425 196)"><ellipse cy="46" rx="48" ry="10" fill="#18231a" opacity=".45"/><path d="M-38 4L0-23 39 4V42H-38Z" fill="#795b3e" stroke="#c29a6c" stroke-width="2"/><path d="M-47 5L0-34 47 5 35 10 0-18-35 10Z" fill="url(#roof)" stroke="#b88c5d" stroke-width="2"/><path d="M-7 22h14v20H-7Z" fill="#33271d"/></g>
+<path d="M500 242l110-8 43 68-115 9z" fill="#7e7445" stroke="#b6a36b" stroke-width="2"/><path d="M510 251l105-8M520 267l105-8M530 284l105-8" stroke="#d5c27b" stroke-width="3" opacity=".65"/>
+<g stroke="#211f19" stroke-width="2" stroke-linecap="round"><g transform="translate(220 238)"><circle cy="-12" r="6" fill="#c59a6b"/><path d="M0-5L-2 14M-2 0L-13 9M-2 0L9 8M-2 14L-9 27M-2 14L7 27" stroke="#453b2c" stroke-width="6"/></g><g transform="translate(360 252)"><circle cy="-12" r="6" fill="#c59a6b"/><path d="M0-5L2 14M2 0L-9 7M2 0L13 8M2 14L-6 27M2 14L11 27" stroke="#5d4834" stroke-width="6"/></g><g transform="translate(560 250)"><circle cy="-12" r="6" fill="#c59a6b"/><path d="M0-5L-1 14M-1 0L-12 8M-1 0L10 7M-1 14L-8 27M-1 14L8 27" stroke="#4b4330" stroke-width="6"/></g></g>
+<path d="M281 100q-16-18 2-31t-2-26" fill="none" stroke="#eee1c8" stroke-width="7" opacity=".22" filter="url(#mist)"/>
+<g transform="translate(190 287)" fill="#b9a17a"><ellipse rx="12" ry="6"/><circle cx="11" cy="-5" r="4"/><path d="M-8 3v9M5 3v9" stroke="#b9a17a" stroke-width="3"/></g>
+</svg><div class="art-shade"></div><div class="art-caption"><div><strong>Первая община</strong><small>Дома, очаг и первые поля — начало долгого пути</small></div><span class="day-chip" id="artDay">ДЕНЬ 1</span></div></div>\n <div class="panel"><div class="panel-title"><strong>Положение общины</strong><span class="pill">Самоуправление</span></div><div class="statgrid"><div class="stat"><small>Местность</small><b>Речная долина</b></div><div class="stat"><small>Плодородие</small><b>Хорошее</b></div><div class="stat"><small>Климат</small><b>Умеренный</b></div><div class="stat"><small>Опасности</small><b>Не изучены</b></div></div></div>
  <div class="panel"><div class="panel-title"><strong>Решения общины</strong><span class="subtle">Доступные действия</span></div><div class="actions">
  <button class="action" onclick="act('forage')"><span class="ico">♧</span><b>Собирать пищу</b><small>Поиск кореньев и ягод</small></button>
  <button class="action" onclick="act('wood')"><span class="ico">♣</span><b>Заготовить древесину</b><small>Срубить сухостой</small></button>
