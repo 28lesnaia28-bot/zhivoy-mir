@@ -110,6 +110,18 @@ main{flex:1;padding:16px 14px 98px}
 .helper{font-size:11px;color:var(--muted);margin-top:8px;line-height:1.5}
 .panel .panel-title strong{letter-spacing:.01em}
 .actions{margin-top:4px}
+.npc-map-pins{position:absolute;inset:0;pointer-events:none}
+.npc-map-pin{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:5px;color:#f1e5ce;font-size:9px;text-shadow:0 2px 5px #111;border:1px solid rgba(218,190,133,.6);background:rgba(17,25,19,.88);border-radius:999px;padding:4px 7px;white-space:nowrap;box-shadow:0 3px 10px rgba(0,0,0,.4)}
+.npc-map-pin i{display:block;width:6px;height:6px;border-radius:50%;background:#dfbd7d;box-shadow:0 0 8px #e6c88f}
+.npc-settlement{padding:11px 0;border-top:1px solid rgba(87,100,85,.3)}
+.npc-settlement:first-child{border-top:0;padding-top:0}
+.npc-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.npc-top b{font:16px Georgia,serif;color:#f0e5d0}
+.npc-stage{font-size:9px;color:#e3c58e;border:1px solid #6f6346;border-radius:999px;padding:3px 7px;white-space:nowrap}
+.npc-meta{font-size:10px;color:#aeb8a5;margin-top:4px;line-height:1.5}
+.npc-buildings{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.npc-buildings span{font-size:9px;color:#d9d0b9;background:#202b22;border:1px solid #465443;border-radius:999px;padding:3px 6px}
+.npc-last{font-size:10px;color:#d0c6ae;margin-top:6px;font-style:italic}
 .action{min-height:82px;padding:13px;border-color:#53644f;background:linear-gradient(145deg,#29372c 0%,#1b241e 72%);transition:transform .15s,border-color .15s}
 .action:active{border-color:#c3a16a}
 
@@ -180,6 +192,7 @@ main{flex:1;padding:16px 14px 98px}
           <circle cx="152" cy="252" r="7" fill="#c49f6a" opacity=".55"/>
           <text x="165" y="257" font-size="10" font-family="Georgia" fill="#dfd7bf" stroke="#25342b" stroke-width="3" paint-order="stroke">ДАЛЬНИЕ КОСТРЫ</text>
         </svg>
+        <div id="npcMapPins" class="npc-map-pins"></div>
         <div class="map-tools"><button onclick="zoomMap(1)" aria-label="Приблизить">＋</button><button onclick="zoomMap(-1)" aria-label="Отдалить">－</button></div>
         <div class="map-caption"><div><strong style="font:20px Georgia,serif;display:block">Континент только пробуждается</strong><small>Другие поселения ещё далеки, но уже видны следы чьей-то жизни</small></div><span class="day-chip">РАННЯЯ ЭПОХА</span></div>
       </div>
@@ -268,9 +281,9 @@ main{flex:1;padding:16px 14px 98px}
         <div class="minicard"><strong>Активность</strong><small>Сейчас в мире</small><b id="worldPulse">Мир растёт</b></div>
       </div>
       <div class="panel">
-        <div class="panel-title"><strong>Другие общины долины</strong><span>Самостоятельная жизнь NPC</span></div>
+        <div class="panel-title"><strong>Поселения долины</strong><span id="npcCount">2 общины</span></div>
         <div id="npcList"></div>
-        <div class="helper">Эти общины развиваются независимо от твоих действий: добывают пищу, меняют численность, осваивают ремёсла и переходят к новым стадиям. Это локальная симуляция NPC, не реальные игроки.</div>
+        <div class="helper">Новые группы будут возникать постепенно. Каждая начинает с малой стоянки, затем сама добывает пищу, строит жилища и проходит путь к деревне. Это пока локальная симуляция NPC, не реальные игроки.</div>
       </div>
     </section>
 
@@ -399,6 +412,12 @@ try{
   const saved=localStorage.getItem(STORAGE_KEY);
   if(saved){ state={...baseState,...JSON.parse(saved)}; }
 }catch(e){}
+state.npcSettlements=(state.npcSettlements||baseState.npcSettlements).map((n,i)=>({
+  x:[24,78,15,62,88,39,70,10,53][i]||((i*17+23)%90+5),
+  y:[39,58,68,24,43,78,12,51,86][i]||((i*23+19)%82+8),
+  food:6,wood:1,stone:0,progress:0,buildings:[],foundedDay:1,
+  ...n
+}));
 
 const people=[
   {
@@ -542,7 +561,10 @@ function render(){
   $('health').textContent=currentHealth();
   $('employment').textContent=state.jobs.join(' · ');
   $('forecast').textContent=forecastText();
-  $('npcList').innerHTML=(state.npcSettlements||[]).map(n=>`<div class="activity"><div class="portrait">⌂</div><div class="info"><b>${n.name}</b><small>${n.stage} · ${n.population} жителей · занятие: ${n.focus}<br>${n.last}</small></div><span class="status">${n.relation}</span></div>`).join('');
+  const settlements=state.npcSettlements||[];
+  $('npcCount').textContent=settlements.length+' поселений';
+  $('npcList').innerHTML=settlements.map(n=>`<article class="npc-settlement"><div class="npc-top"><b>${n.name}</b><span class="npc-stage">${n.stage}</span></div><div class="npc-meta">${n.population} жителей · основано в день ${n.foundedDay||1} · занятие: ${n.focus||'Освоение местности'}</div><div class="npc-buildings">${(n.buildings||[]).length?(n.buildings||[]).map(b=>'<span>'+b+'</span>').join(''):'<span>Пока без постоянных построек</span>'}</div><div class="npc-last">${n.last||'Группа осматривает местность'}</div></article>`).join('');
+  $('npcMapPins').innerHTML=settlements.map(n=>`<div class="npc-map-pin" style="left:${n.x||50}%;top:${n.y||50}%"><i></i>${n.name}</div>`).join('');
 
   $('buildingList').innerHTML=buildingItems().map(item=>`<div class="activity"><div class="portrait">${item[0]}</div><div class="info"><b>${item[1]}</b><small>${item[2]}</small></div><span class="status">${item[3]}</span></div>`).join('');
 
@@ -607,28 +629,64 @@ function act(type){
   log(msg); render(); showToast(msg);
 }
 
+const npcFoundingWaves=[
+  {day:8,id:'reedbank',name:'Тростниковый берег',x:13,y:38,focus:'Собирательство'},
+  {day:14,id:'stoneford',name:'Каменный перевоз',x:83,y:70,focus:'Рыболовство'},
+  {day:21,id:'pinewatch',name:'Сосновый дозор',x:62,y:17,focus:'Охота'},
+  {day:29,id:'meadowend',name:'Луговой край',x:39,y:82,focus:'Собирательство'},
+  {day:38,id:'redcliff',name:'Красный утёс',x:91,y:36,focus:'Обработка камня'},
+  {day:49,id:'willowbend',name:'Ивовый поворот',x:9,y:78,focus:'Рыболовство'},
+  {day:62,id:'northtrail',name:'Северная тропа',x:54,y:10,focus:'Охота'}
+];
+function foundNpcSettlements(){
+  const wave=npcFoundingWaves.find(w=>state.day>=w.day&&!(state.npcSettlements||[]).some(n=>n.id===w.id));
+  if(!wave||(state.npcSettlements||[]).length>=9)return;
+  const n={...wave,population:2,stage:'Кочевая группа',food:5,wood:0,stone:0,progress:0,buildings:[],foundedDay:state.day,last:'Две семьи остановились у воды и развели первый костёр',relation:'Неизвестны'};
+  state.npcSettlements.push(n);
+  log('В долине появилась новая группа: «'+n.name+'». Пока это лишь несколько людей у временного костра.');
+}
 function advanceNpcWorld(){
   (state.npcSettlements||[]).forEach((n,i)=>{
-    n.food=Math.max(0,n.food-1);
+    n.food=Math.max(0,(n.food||0)-Math.max(1,Math.ceil(n.population/7)));
     n.progress=(n.progress||0)+1;
-    if(n.food<=2){n.last='Переживают нехватку пищи и сокращают работы';n.focus='Поиск пищи';}
-    else if(state.day%(3+i)===0){
+    n.buildings=n.buildings||[];
+    if(n.food<=2){
+      n.focus='Поиск пищи';
       n.food+=2;
-      n.population+=1;
-      n.last='Запасы пополнены; община расширила жилища';
-    } else if(state.day%(4+i)===0){
-      n.stage=n.population>=9?'Укреплённое селение':n.population>=6?'Деревня':'Малая община';
-      n.focus=i===0?'Рыболовство и обмен':'Обработка камня';
-      n.last='Освоили новый участок и улучшили хозяйство';
-    } else {
-      n.last=i===0?'Люди чинят сети и укрепляют броды':'Расчищают площадку под новые жилища';
+      n.last='Запасы на исходе: люди собирают коренья и ищут рыбу';
+    }else{
+      const work=(state.day+i)%4;
+      if(work===0){n.food+=2;n.focus='Собирательство';n.last='Собрали сезонные растения и пополнили запасы';}
+      else if(work===1){n.wood=(n.wood||0)+1;n.focus='Заготовка древесины';n.last='Заготовили жерди и хворост для будущих укрытий';}
+      else if(work===2){n.stone=(n.stone||0)+1;n.focus='Обработка камня';n.last='Нашли подходящий камень и подготовили орудия';}
+      else {n.focus=n.focus||'Освоение местности';n.last='Осматривают окрестности и выбирают место для жилья';}
+      if(state.day%(5+(i%3))===0&&n.food>=4&&n.population<30){
+        n.population+=1;
+        n.food=Math.max(0,n.food-2);
+        n.last='К группе присоединились новые люди; община постепенно растёт';
+      }
     }
-    if(n.population>=12)n.stage='Укреплённое селение';
-    else if(n.population>=8)n.stage='Деревня';
+    if(n.population>=3&&!n.buildings.includes('Временные укрытия')){
+      n.buildings.push('Временные укрытия');n.stage='Стоянка';
+      n.last='Поставили первые укрытия и обозначили место стоянки';
+    }
+    if(n.population>=4&&n.progress>=4&&!n.buildings.includes('Общее жилище')){
+      n.buildings.push('Общее жилище');n.stage='Малая община';
+      n.last='Соорудили первое общее жилище — стоянка становится постоянной';
+    }
+    if(n.population>=8&&n.progress>=10&&!n.buildings.includes('Хозяйственные дворы')){
+      n.buildings.push('Хозяйственные дворы');n.stage='Деревня';
+      n.last='Появились отдельные хозяйственные дворы и постоянные тропы';
+    }
+    if(n.population>=14&&n.progress>=18&&!n.buildings.includes('Частокол')){
+      n.buildings.push('Частокол');n.stage='Укреплённое селение';
+      n.last='Жители возвели частокол и организовали дозор';
+    }
   });
 }
 function nextDay(){
   state.day+=1;
+  foundNpcSettlements();
   advanceNpcWorld();
   state.food=Math.max(0,state.food-2);
   const season=seasonName(state.day).toLowerCase();
