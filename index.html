@@ -513,6 +513,20 @@ function knowledgeItems(){
   ];
 }
 function personPortrait(key){
+  if(key==='ilan'){
+    return `<svg viewBox="0 0 180 230" aria-label="Портрет Илана" role="img">
+      <defs><linearGradient id="bgI" x2="0" y2="1"><stop stop-color="#9b8968"/><stop offset=".58" stop-color="#56634c"/><stop offset="1" stop-color="#25352b"/></linearGradient><linearGradient id="clothI" x2="0" y2="1"><stop stop-color="#80684b"/><stop offset="1" stop-color="#30372b"/></linearGradient></defs>
+      <rect width="180" height="230" fill="url(#bgI)"/><path d="M0 166Q42 134 82 152T180 144V230H0Z" fill="#24372b"/>
+      <path d="M18 230Q24 169 66 152L90 170 114 152Q156 168 162 230Z" fill="url(#clothI)" stroke="#c4a67a" stroke-width="2"/>
+      <path d="M71 136h38v35Q92 182 71 166Z" fill="#b77e5d"/><ellipse cx="90" cy="92" rx="42" ry="55" fill="#b77e5d"/>
+      <path d="M48 91Q38 40 77 29Q116 18 134 61L129 93Q118 65 96 59Q73 53 53 80Z" fill="#30271f"/>
+      <path d="M58 111Q66 139 90 145Q113 141 123 111L119 147Q91 169 64 148Z" fill="#473126"/>
+      <path d="M67 91Q76 86 85 91M99 91Q108 86 116 91" fill="none" stroke="#463329" stroke-width="3" stroke-linecap="round"/>
+      <ellipse cx="77" cy="100" rx="4" ry="3" fill="#27241f"/><ellipse cx="106" cy="100" rx="4" ry="3" fill="#27241f"/>
+      <path d="M90 101L85 118 95 121M80 132Q91 136 102 132" fill="none" stroke="#794a36" stroke-width="2" stroke-linecap="round"/>
+      <path d="M54 171L90 194 126 171M90 194V230" fill="none" stroke="#cfb282" stroke-width="3"/><rect x="8" y="8" width="164" height="214" rx="7" fill="none" stroke="#d7c08f" stroke-opacity=".45"/>
+    </svg>`;
+  }
   if(key==='eran'){
     return `<svg viewBox="0 0 180 230" aria-label="Портрет Эрана" role="img">
       <defs>
