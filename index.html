@@ -330,6 +330,16 @@ main{flex:1;padding:16px 14px 98px}
         </div>
       </div>
       <div class="panel">
+        <div class="panel-title"><strong>Передовые знания и методы</strong><span>Технологии открываются при выраженной специализации</span></div>
+        <div class="helper" id="specializationTechStatus">Для изучения требуется 16 очков ведущего направления, 8 древесины и 5 камня.</div>
+        <div class="actions">
+          <button class="action" onclick="act('techAgriculture')"><span class="ico">🌱</span><b>Севооборот и отбор семян</b><small>Земледелие · +1 зерно при каждом сборе</small></button>
+          <button class="action" onclick="act('techCraft')"><span class="ico">⚒</span><b>Точные ремесленные приёмы</b><small>Ремесло · дополнительная мука при помоле</small></button>
+          <button class="action" onclick="act('techTrade')"><span class="ico">⚖</span><b>Регулярные торговые караваны</b><small>Торговля · дополнительный камень раз в неделю</small></button>
+          <button class="action" onclick="act('techDefense')"><span class="ico">🛡</span><b>Сигнальная система дозора</b><small>Оборона · дополнительное влияние каждые десять дней</small></button>
+        </div>
+      </div>
+      <div class="panel">
         <div class="panel-title"><strong>Производственные цепочки</strong><span>От сырья к готовым запасам</span></div>
         <div class="actions"><button class="action" onclick="act('grainField')"><span class="ico">▤</span><b>Разметить зерновое поле</b><small>4 древесины и 1 камень · нужно земледелие</small></button><button class="action" onclick="act('mill')"><span class="ico">⚙</span><b>Построить ручную мельницу</b><small>6 древесины и 2 камня · зерно превращается в муку</small></button></div>
         <div class="panel" style="margin-top:12px;background:linear-gradient(145deg,#293326,#18221a)"><div class="panel-title"><strong>Пробный огород · цикл посева</strong><span id="gardenStatus">Участок не подготовлен</span></div><div class="statgrid"><div class="stat"><small>Культура</small><b id="gardenCropLabel">Репа</b></div><div class="stat"><small>Семена</small><b id="seedStock">0</b></div><div class="stat"><small>Рост посевов</small><b id="gardenGrowthLabel">—</b></div><div class="stat"><small>Плодородие</small><b id="gardenFertility">100%</b></div><div class="stat"><small>Собрано урожаев</small><b id="gardenHarvests">0</b></div><div class="stat"><small>Компост</small><b id="compostStock">0</b></div></div><div class="bar"><span id="gardenProgress" style="width:0%"></span></div><div class="actions" style="margin-top:9px"><button class="action" onclick="act('cropTurnip')"><span class="ico">🥕</span><b>Репа</b><small>Надёжная корнеплодная культура · хороший запас пищи</small></button><button class="action" onclick="act('cropBeans')"><span class="ico">🫘</span><b>Бобы</b><small>Питательная культура · немного восстанавливает почву</small></button><button class="action" onclick="act('cropFlax')"><span class="ico">🌿</span><b>Лён</b><small>Не даёт пищу · приносит льняное волокно для ткачества</small></button><button class="action" onclick="act('sowGarden')"><span class="ico">🌱</span><b>Посеять грядки</b><small>Нужен размеченный огород и 1 запас семян</small></button><button class="action" onclick="act('harvestGarden')"><span class="ico">🌾</span><b>Собрать урожай</b><small>Доступно после полного созревания посадок</small></button><button class="action" onclick="act('waterGarden')"><span class="ico">💧</span><b>Полить посадки</b><small>Нужен колодец · ускоряет рост</small></button><button class="action" onclick="act('compostPit')"><span class="ico">♧</span><b>Построить компостную яму</b><small>3 древесины и 2 камня</small></button><button class="action" onclick="act('compostGarden')"><span class="ico">❧</span><b>Удобрить почву</b><small>1 компост · восстановить плодородие</small></button></div><div class="panel-title" style="margin-top:12px"><strong>Размер посевного участка</strong><span id="gardenSizeLabel">Малый</span></div><div class="actions"><button class="action" onclick="act('sizeSmall')"><b>Малый участок</b><small>1 мера семян · быстрый цикл</small></button><button class="action" onclick="act('sizeMedium')"><b>Средний участок</b><small>2 меры семян · урожай выше</small></button><button class="action" onclick="act('sizeLarge')"><b>Большое поле</b><small>3 меры семян · больше труда и плодородия</small></button></div><div class="helper">Размер влияет на расход семян, длительность роста, урожай и истощение почвы. Менять его можно только между циклами.</div><div class="helper">После посева растения проходят несколько стадий роста. Срок зависит от сезона; урожай нужно собрать, а затем снова подготовить семена для следующего цикла.</div></div>
@@ -568,6 +578,7 @@ const baseState={
   craftSchool:false,
   educationGraduates:0,
   specializationBuildings:{seedHouse:false,craftGuild:false,tradingPost:false,guardHouse:false},
+  specializationTech:{agriculture:false,craft:false,trade:false,defense:false},
   grain:0,
   seedStock:0,
   gardenSown:false,
@@ -904,7 +915,9 @@ function render(){
   $('specializationLevel').textContent=spec.level;
   $('specializationDescription').textContent=spec.description;
   $('specializationBalance').textContent=spec.balance;
-  $('specializationUnlockHint').textContent='Требуется уровень «Сложившаяся» (9 очков) в соответствующем направлении. Текущие очки: '+spec.score+'. Постройки сохраняются при смене специализации.';
+  $('specializationUnlockHint').textContent='Особые здания требуют 9 очков ведущего направления. Текущие очки: '+spec.score+'.';
+  const tech=state.specializationTech||{};
+  $('specializationTechStatus').textContent='Изучено: '+[['agriculture','Севооборот'],['craft','Ремесленные приёмы'],['trade','Караваны'],['defense','Сигнальный дозор']].filter(([k])=>tech[k]).map(x=>x[1]).join(', ')+' · Для новой технологии нужно 16 очков ведущего направления, 8 древесины и 5 камня.';
 
 
   $('peopleCount').textContent=state.pop+' жителей';
@@ -1045,6 +1058,20 @@ function act(type){
     tradingPost:{key:'Торговля',field:'tradingPost',label:'Торговый двор',needs:state.market&&state.road,reason:'Нужны рынок и дорога.',effect:'Каждые семь дней торговый двор приносит древесину.'},
     guardHouse:{key:'Оборона',field:'guardHouse',label:'Дом дозора',needs:state.palisade||state.watchtower,reason:'Сначала построй частокол или дозорную башню.',effect:'Каждые десять дней дозор укрепляет влияние общины.'}
   };
+  const techBuilds={
+    techAgriculture:{key:'Земледелие',field:'agriculture',label:'Севооборот и отбор семян'},
+    techCraft:{key:'Ремесло',field:'craft',label:'Точные ремесленные приёмы'},
+    techTrade:{key:'Торговля',field:'trade',label:'Регулярные торговые караваны'},
+    techDefense:{key:'Оборона',field:'defense',label:'Сигнальная система дозора'}
+  };
+  if(techBuilds[type]){
+    const t=techBuilds[type];
+    if(state.specializationTech[t.field])msg='Технология «'+t.label+'» уже изучена.';
+    else if(specNow.key!==t.key||specNow.score<16)msg='Для технологии нужно 16 очков ведущей специализации «'+t.key+'». Сейчас: '+specNow.score+'.';
+    else if(state.wood<8||state.stone<5)msg='Для изучения нужно 8 древесины и 5 камня.';
+    else{state.wood-=8;state.stone-=5;state.specializationTech[t.field]=true;discover('Община освоила передовую технологию: '+t.label+'.');msg='Изучено: '+t.label+'. Новые методы вступили в силу.';}
+    log(msg);render();showToast(msg);return;
+  }
   if(specialBuilds[type]){
     const b=specialBuilds[type];
     if(state.specializationBuildings[b.field]){msg=b.label+' уже построен.';}
@@ -1329,8 +1356,8 @@ function applyDailyWork(){
   if(counts['Каменщик']){const gain=counts['Каменщик']+allPeople().slice(0,state.pop).filter(p=>(assignments[p.key]||'')==='Каменщик'&&(state.jobExperience[p.key]||0)>=20).length;state.stone+=gain;notes.push('каменщики добыли +'+gain+' камня с учётом мастерства');}
   if(counts['Ремесленник']&&state.tools){notes.push('ремесленник обслужил инструменты');}
   if(counts['Ремесленник']&&state.workshop&&state.wood>=2){const made=state.specializationBuildings?.craftGuild?2:1;const cost=made*2;if(state.wood>=cost){state.wood-=cost;state.boards=(state.boards||0)+made;notes.push('мастерская изготовила +'+made+' обработанные заготовки'+(made>1?' благодаря дому мастеров':''));}else{state.wood-=2;state.boards=(state.boards||0)+1;notes.push('мастерская изготовила +1 обработанную заготовку');}}
-  if(counts['Земледелец']&&state.grainField&&state.day%3===0){const grainGain=seasonName(state.day)==='Лето'?3:2;state.grain=(state.grain||0)+grainGain;notes.push('зерновое поле дало +'+grainGain+' зерна с учётом сезона');}
-  if(counts['Мельник']&&state.mill&&(state.grain||0)>0){state.grain--;state.flour=(state.flour||0)+1;notes.push('мельник перемолол зерно в муку');}
+  if(counts['Земледелец']&&state.grainField&&state.day%3===0){const grainGain=(seasonName(state.day)==='Лето'?3:2)+(state.specializationTech?.agriculture?1:0);state.grain=(state.grain||0)+grainGain;notes.push('зерновое поле дало +'+grainGain+' зерна с учётом сезона');}
+  if(counts['Мельник']&&state.mill&&(state.grain||0)>0){state.grain--;const flourGain=state.specializationTech?.craft?2:1;state.flour=(state.flour||0)+flourGain;notes.push('мельник перемолол зерно в муку'+(flourGain>1?' с применением точных ремесленных приёмов: +2 муки':''));}
   if(counts['Пекарь']&&state.hearth&&(state.flour||0)>0){state.flour--;state.bread=(state.bread||0)+1;state.food+=2;notes.push('пекарь испёк хлеб: +2 пищи');}
   if(counts['Строитель']){notes.push('строители укрепляют жилища');}
   if(counts['Разведчик']){notes.push('разведчик изучает новые участки долины');}
@@ -1348,7 +1375,9 @@ function applyDailyWork(){
   if(Object.keys(state.familyPlots||{}).length){const plotFood=Object.keys(state.familyPlots).length;state.food+=plotFood;notes.push('семейные наделы дали +'+plotFood+' пищи');}
   if(state.councilLevel&&state.day%10===0){state.influence=(state.influence||0)+1;log('Совет общины собрался и укрепил доверие к общим решениям.');}
   if(state.specializationBuildings?.tradingPost&&state.day%7===0){state.wood=(state.wood||0)+1;log('Торговый двор завершил обмен и принёс 1 древесину.');}
+  if(state.specializationTech?.trade&&state.day%7===0){state.stone=(state.stone||0)+1;log('Торговые караваны доставили 1 камень в обмен на местные товары.');}
   if(state.specializationBuildings?.guardHouse&&state.day%10===0){state.influence=(state.influence||0)+1;log('Дозорный дом укрепил порядок и влияние общины.');}
+  if(state.specializationTech?.defense&&state.day%10===0){state.influence=(state.influence||0)+1;log('Сигнальная система дозора повысила готовность общины и её влияние.');}
   if(state.herbHut&&state.day%6===0){state.medicineStock=(state.medicineStock||0)+1;notes.push('дом травника высушил 1 дозу лечебных трав');}
   const sanitation=(state.well?1:0)+(state.latrine?1:0)+(state.bathhouse?1:0);
   if(state.day%45===0&&sanitation<2&&state.pop>0){state.sickCount=Math.min(state.pop,(state.sickCount||0)+1);log('В общине распространилось сезонное недомогание. Заболевших: '+state.sickCount+'.');}
