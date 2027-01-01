@@ -955,6 +955,7 @@ function render(){
     let shapes=`<g opacity=".55" fill="#d5c9a7" font-family="Georgia,serif" font-size="11" letter-spacing="2"><text x="92" y="72">ЗАЛИВ ТРОСТНИКА</text><text x="425" y="58">ВЕРХНИЕ СОСНЯКИ</text><text x="475" y="365">КАМЕННЫЙ КРЯЖ</text><text x="255" y="392">СЕРЫЙ БЕРЕГ</text></g>`;
     const mapNodes=[{x:332,y:228,road:!!state.road,bridge:!!state.bridge},...settlements.map(n=>({x:(Number(n.x)||50)*7,y:(Number(n.y)||50)*4.3,road:(n.buildings||[]).includes('Дорога'),bridge:(n.buildings||[]).includes('Мост')}))];
     const links=[];
+    Object.values(state.npcRelations||{}).forEach(rel=>{const a=settlements.find(n=>n.id===rel.a),b=settlements.find(n=>n.id===rel.b);if(!a||!b||!['Оборонительный союз','Вооружённый конфликт','Перемирие','Напряжённое соседство'].includes(rel.status))return;const ax=(Number(a.x)||50)*7,ay=(Number(a.y)||50)*4.3,bx=(Number(b.x)||50)*7,by=(Number(b.y)||50)*4.3;const stroke=rel.status==='Вооружённый конфликт'?'#b85d4d':rel.status==='Оборонительный союз'?'#8fb39a':'#c6a66f';links.push(`<path d="M${ax} ${ay} Q${(ax+bx)/2+8} ${(ay+by)/2-8} ${bx} ${by}" fill="none" stroke="${stroke}" stroke-width="${rel.status==='Вооружённый конфликт'?3:2}" stroke-dasharray="${rel.status==='Вооружённый конфликт'?'4 3':'8 5'}" opacity=".9"/>`);});
     if(state.road){mapNodes.slice(1).forEach((p,i)=>{const dx=p.x-332,dy=p.y-228;links.push(`<path d="M332 228 Q${(332+dx*.48+dy*.12).toFixed(1)} ${(228+dy*.48-dx*.12).toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}" fill="none" stroke="#3b2d20" stroke-width="7" opacity=".75"/><path d="M332 228 Q${(332+dx*.48+dy*.12).toFixed(1)} ${(228+dy*.48-dx*.12).toFixed(1)} ${p.x.toFixed(1)} ${p.y.toFixed(1)}" fill="none" stroke="#d6b77d" stroke-width="2.2" stroke-dasharray="7 5"/>`);});}
     for(let i=1;i<mapNodes.length;i++){if(!mapNodes[i].road)continue;let nearest=0,best=Infinity;for(let j=0;j<mapNodes.length;j++){if(i===j)continue;const d=Math.hypot(mapNodes[i].x-mapNodes[j].x,mapNodes[i].y-mapNodes[j].y);if(d<best){best=d;nearest=j;}}const a=mapNodes[i],b=mapNodes[nearest];links.push(`<path d="M${a.x} ${a.y} Q${(a.x+b.x)/2+12} ${(a.y+b.y)/2-10} ${b.x} ${b.y}" fill="none" stroke="#33271d" stroke-width="6" opacity=".72"/><path d="M${a.x} ${a.y} Q${(a.x+b.x)/2+12} ${(a.y+b.y)/2-10} ${b.x} ${b.y}" fill="none" stroke="#d0b17a" stroke-width="2" stroke-dasharray="6 5"/>`);}
     if(state.bridge)links.push('<g stroke="#d5b17a" stroke-width="3" fill="none"><path d="M295 225L369 231M295 216L369 222"/><path d="M303 214v13M319 216v13M337 218v13M353 219v13" stroke-width="2"/></g>');
@@ -1356,6 +1357,22 @@ function advanceNpcPolitics(){
     else if(rel.status==='Спор о границе'&&(rel.tension||0)>=3&&distance<20){rel.status='Напряжённое соседство';event('Обострение отношений','Между «'+a.name+'» и «'+b.name+'» усилилось недоверие; общины усилили дозоры.');}
   }
 }
+function advanceNpcWarfare(){
+  state.npcRelations=state.npcRelations||{};state.npcPoliticalEvents=state.npcPoliticalEvents||[];const groups=state.npcSettlements||[];
+  const event=(title,detail)=>{state.npcPoliticalEvents.unshift({day:state.day,title,detail});if(state.npcPoliticalEvents.length>24)state.npcPoliticalEvents.pop();log(title+': '+detail);};
+  Object.values(state.npcRelations).forEach(rel=>{
+    const a=groups.find(n=>n.id===rel.a),b=groups.find(n=>n.id===rel.b);if(!a||!b)return;
+    const ba=a.buildings||[],bb=b.buildings||[],fortA=ba.includes('Частокол')||ba.includes('Сигнальная башня'),fortB=bb.includes('Частокол')||bb.includes('Сигнальная башня');
+    if(rel.status==='Напряжённое соседство'&&fortA&&fortB&&a.population>=14&&b.population>=14&&state.day%10===0){rel.status='Вооружённый конфликт';rel.warDay=state.day;rel.battles=0;event('Начало войны','Между «'+a.name+'» и «'+b.name+'» начался вооружённый конфликт из-за спорных земель.');}
+    if(rel.status==='Вооружённый конфликт'&&state.day%15===0&&state.day>(rel.lastBattle||rel.warDay||0)){
+      const powerA=a.population+(fortA?8:0)+(a.wood||0)*.15+(a.stone||0)*.2+(a.militaryStrength||0),powerB=b.population+(fortB?8:0)+(b.wood||0)*.15+(b.stone||0)*.2+(b.militaryStrength||0);
+      const winner=powerA>=powerB?a:b,loser=winner===a?b:a;winner.militaryStrength=(winner.militaryStrength||0)+1;loser.population=Math.max(4,loser.population-1);loser.food=Math.max(0,(loser.food||0)-2);loser.last='После столкновения жители восстанавливают силы и укрепляют оборону';winner.last='Отряд вернулся после пограничного столкновения; дозор усилен';
+      rel.battles=(rel.battles||0)+1;rel.lastBattle=state.day;event('Пограничное сражение','«'+winner.name+'» одержало верх в столкновении с «'+loser.name+'». Потери и истощение заставили обе стороны пересмотреть свои планы.');
+      if(rel.battles>=3){rel.status='Перемирие';rel.until=state.day+30;rel.winner=winner.id;winner.territoryInfluence=(winner.territoryInfluence||0)+1;loser.territoryInfluence=Math.max(0,(loser.territoryInfluence||0)-1);event('Перемирие','«'+winner.name+'» и «'+loser.name+'» заключили перемирие. Победившая сторона получила преимущество в спорном приграничье, но земли не были полностью захвачены.');}
+    }
+    if(rel.status==='Перемирие'&&state.day>=(rel.until||0)){rel.status='Напряжённое соседство';rel.tension=Math.max(1,(rel.tension||1)-1);event('Окончание перемирия','Перемирие между «'+a.name+'» и «'+b.name+'» завершилось; стороны сохраняют настороженность.');}
+  });
+}
 function processNpcMigrations(){
   state.npcMigrationEvents=state.npcMigrationEvents||[];
   state.npcSequence=state.npcSequence||0;
@@ -1456,6 +1473,7 @@ function nextDay(){
   advanceNpcWorld();
   processNpcMigrations();
   advanceNpcPolitics();
+  advanceNpcWarfare();
   applyDailyWork();
   const baseNeed=Math.max(1,Math.ceil(state.pop*0.65));
   const winterNeed=seasonName(state.day)==='Зима'?Math.max(0,Math.ceil(state.pop*(state.hearth?0.1:0.25))):0;
