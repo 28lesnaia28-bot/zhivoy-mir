@@ -406,7 +406,7 @@ main{flex:1;padding:16px 14px 98px}
       </div>
       <div class="panel">
         <div class="panel-title"><strong>Здоровье и санитария</strong><span>Чистая вода и быт</span></div>
-        <div class="statgrid"><div class="stat"><small>Санитарное развитие</small><b id="sanitationScore">0/3</b></div><div class="stat"><small>Состояние здоровья</small><b id="health">Уязвимое</b></div></div>
+        <div class="statgrid"><div class="stat"><small>Санитарное развитие</small><b id="sanitationScore">0/3</b></div><div class="stat"><small>Постройки</small><b id="sanitationBuildings">0/3</b></div></div>
         <div id="sanitationStatus" class="helper">Без колодца и санитарной зоны риск выше.</div>
         <div class="actions">
           <button class="action" onclick="act('latrine')"><span class="ico">♧</span><b>Устроить санитарную зону</b><small>4 древесины и 2 камня · отдельно от источника воды</small></button>
@@ -842,6 +842,7 @@ function render(){
   $('mood').textContent=currentMood();
   $('health').textContent=currentHealth();
   $('sanitationScore').textContent=((state.well?1:0)+(state.latrine?1:0)+(state.bathhouse?1:0))+'/3';
+  $('sanitationBuildings').textContent=((state.well?1:0)+(state.latrine?1:0)+(state.bathhouse?1:0))+'/3';
   $('sanitationStatus').textContent=state.bathhouse&&state.latrine&&state.well?'Чистая вода, отвод отходов и омовение':state.well?'Есть источник чистой воды; санитарную зону можно улучшить':'Без колодца и санитарной зоны риск выше';
   $('employment').textContent=state.jobs.join(' · ');
   $('forecast').textContent=forecastText();
