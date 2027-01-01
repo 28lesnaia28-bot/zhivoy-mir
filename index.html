@@ -405,6 +405,16 @@ main{flex:1;padding:16px 14px 98px}
         <div class="helper" id="policySummary">Община пока принимает решения совместно, без постоянного совета.</div>
       </div>
       <div class="panel">
+        <div class="panel-title"><strong>Здоровье и санитария</strong><span>Чистая вода и быт</span></div>
+        <div class="statgrid"><div class="stat"><small>Санитарное развитие</small><b id="sanitationScore">0/3</b></div><div class="stat"><small>Состояние здоровья</small><b id="health">Уязвимое</b></div></div>
+        <div id="sanitationStatus" class="helper">Без колодца и санитарной зоны риск выше.</div>
+        <div class="actions">
+          <button class="action" onclick="act('latrine')"><span class="ico">♧</span><b>Устроить санитарную зону</b><small>4 древесины и 2 камня · отдельно от источника воды</small></button>
+          <button class="action" onclick="act('bathhouse')"><span class="ico">♨</span><b>Построить общую баню</b><small>6 древесины и 4 камня · нужен колодец</small></button>
+        </div>
+        <div class="helper">Колодец, санитарная зона и баня формируют три ступени общественного здоровья. Это развитие инфраструктуры, а не случайная болезнь или штраф.</div>
+      </div>
+      <div class="panel">
         <div class="panel-title"><strong>Освоение территории</strong><span>За пределами жилой зоны</span></div>
         <div class="actions">
           <button class="action" onclick="act('claimLand')"><span class="ico">⚑</span><b>Разметить новый участок</b><small>3 древесины и 2 камня · расширить хозяйственные земли</small></button>
@@ -486,6 +496,8 @@ const baseState={
   hut:false,
   pen:false,
   well:false,
+  latrine:false,
+  bathhouse:false,
   workshop:false,
   storehouse:false,
   granary:false,
@@ -683,7 +695,7 @@ function currentMood(){
   if(state.food>=10 && state.hearth) return 'Уверенное';
   return 'Осторожное';
 }
-function currentHealth(){ return state.food===0 ? 'Истощение' : state.well ? 'Улучшилось' : 'Стабильное'; }
+function currentHealth(){ const sanitation=(state.well?1:0)+(state.latrine?1:0)+(state.bathhouse?1:0); return state.food===0?'Истощение':sanitation>=3?'Хорошее':sanitation===2?'Устойчивое':sanitation===1?'Стабильное':'Уязвимое'; }
 function forecastText(){
   if(state.pop>=3) return 'Община растёт';
   if(state.food>=14 && state.hut) return 'Возможен приход новых людей';
@@ -829,6 +841,8 @@ function render(){
   $('territorySummary').textContent='Освоено участков: '+(state.claimedLand||1)+'. '+(state.bridge?'Мост соединяет берега реки.':'Переправа через реку остаётся естественным ограничением.') ;
   $('mood').textContent=currentMood();
   $('health').textContent=currentHealth();
+  $('sanitationScore').textContent=((state.well?1:0)+(state.latrine?1:0)+(state.bathhouse?1:0))+'/3';
+  $('sanitationStatus').textContent=state.bathhouse&&state.latrine&&state.well?'Чистая вода, отвод отходов и омовение':state.well?'Есть источник чистой воды; санитарную зону можно улучшить':'Без колодца и санитарной зоны риск выше';
   $('employment').textContent=state.jobs.join(' · ');
   $('forecast').textContent=forecastText();
   const settlements=state.npcSettlements||[];
@@ -1052,6 +1066,10 @@ function act(type){
       if(state.wood<3||state.stone<2){msg='Для нового участка нужно 3 древесины и 2 камня.';break;}state.wood-=3;state.stone-=2;state.claimedLand=(state.claimedLand||1)+1;discover('Община обозначила новый освоенный участок и проложила к нему тропу.');msg='Новый участок включён в хозяйственные земли.';break;
     case 'bridge':
       if(state.bridge){msg='Мост уже построен.';break;}if(state.wood<6||state.stone<3){msg='Для моста нужно 6 древесины и 3 камня.';break;}state.wood-=6;state.stone-=3;state.bridge=true;state.claimedLand=(state.claimedLand||1)+1;discover('Через Серую реку перекинут первый мост. Освоение противоположного берега стало безопаснее.');msg='Мост через реку построен.';break;
+    case 'latrine':
+      if(state.latrine){msg='Общее отхожее место уже устроено.';break;}if(state.wood<4||state.stone<2){msg='Нужно 4 древесины и 2 камня.';break;}state.wood-=4;state.stone-=2;state.latrine=true;discover('Община отвела отдельное место для отходов вдали от источника воды. Санитарные условия улучшились.');msg='Устроено общее отхожее место.';break;
+    case 'bathhouse':
+      if(state.bathhouse){msg='Баня уже построена.';break;}if(!state.well){msg='Сначала обустрой колодец.';break;}if(state.wood<6||state.stone<4){msg='Для бани нужно 6 древесины и 4 камня.';break;}state.wood-=6;state.stone-=4;state.bathhouse=true;discover('В поселении появилась баня: регулярное омовение укрепляет здоровье жителей.');msg='Построена общая баня.';break;
     case 'dairy':
       if(state.dairy){msg='Сыроварня уже работает.';break;}if(!state.herd){msg='Сначала нужно приручить стадо.';break;}if(state.wood<5||state.stone<3){msg='Для сыроварни нужно 5 древесины и 3 камня.';break;}state.wood-=5;state.stone-=3;state.dairy=true;discover('Построена сыроварня: молоко теперь можно хранить и перерабатывать в сыр.');msg='Сыроварня построена. Назначь сыровара.';break;
     case 'loom':
