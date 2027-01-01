@@ -1404,8 +1404,10 @@ function adjustAutonomy(id,delta){const p=(state.provinces||[]).find(x=>x.id===i
 function setFiscalPolicy(policy){if(!['balanced','development','defense'].includes(policy))return;state.fiscalPolicy=policy;log('Бюджетный приоритет изменён: '+({balanced:'равномерное финансирование',development:'развитие областей',defense:'оборонные расходы'}[policy])+'.');render();showToast('Бюджетный приоритет изменён.');}
 function fundProvince(id){const p=(state.provinces||[]).find(x=>x.id===id);if(!p||p.owner!=='player')return;if((state.treasury||0)<5){showToast('В казне недостаточно средств: требуется 5 серебра.');return;}state.treasury-=5;p.localStock=(p.localStock||0)+5;p.prosperity=Math.min(100,(p.prosperity||50)+8);p.unrest=Math.max(0,(p.unrest||0)-5);p.loyalty=Math.max(0,100-p.unrest);log('В провинцию «'+p.name+'» направлено 5 серебра: местные запасы и достаток выросли.');render();showToast('Средства направлены в провинцию.');}
 function advanceProvinceEconomy(){
-  const owned=(state.provinces||[]).filter(p=>p.owner==='player');
-  if(state.day%10!==0){owned.forEach(p=>{if(p.owner==='player'&&p.prosperity>30&&p.rebellionUntil<=state.day){} });return;}
+  const allOwned=(state.provinces||[]).filter(p=>p.owner);
+  const owned=allOwned.filter(p=>p.owner==='player');
+  if(state.day%10!==0)return;
+  allOwned.filter(p=>p.owner!=='player').forEach(p=>{const n=(state.npcSettlements||[]).find(x=>x.id===p.owner);if(n)n.food=(n.food||0)+Math.max(1,Math.floor((p.level||1)/2));p.prosperity=Math.min(100,(p.prosperity||50)+1);});
   let income=0,expenses=0;
   owned.forEach(p=>{
     const level=p.level||1;p.localStock=(p.localStock||0)+level;
