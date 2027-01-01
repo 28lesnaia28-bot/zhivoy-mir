@@ -293,6 +293,7 @@ main{flex:1;padding:16px 14px 98px}
         <div class="panel-title"><strong>Поселения долины</strong><span id="npcCount">2 общины</span></div>
         <div id="npcList"></div>
         <div class="panel" style="margin-top:12px;background:linear-gradient(145deg,#222d24,#141c17)"><div class="panel-title"><strong>Переселения и новые общины</strong><span id="migrationCount">Нет событий</span></div><div id="migrationList"><div class="helper">Здесь будут появляться сведения о переселениях, расколах и новых поселениях.</div></div></div>
+        <div class="panel" style="margin-top:12px;background:linear-gradient(145deg,#252c24,#151c17)"><div class="panel-title"><strong>Межгосударственные отношения</strong><span id="politicsCount">Нет договоров</span></div><div id="politicsList"><div class="helper">Когда соседние народы окрепнут, они начнут заключать договоры, создавать союзы и спорить о границах.</div></div></div>
         <div class="helper">Разведчики могут наладить первые контакты. После знакомства станут доступны обмен ресурсами и дипломатические предложения.</div>
         <div class="helper">Новые группы будут возникать постепенно. Каждая начинает с малой стоянки, затем сама добывает пищу, строит жилища и проходит путь к деревне. Это пока локальная симуляция NPC, не реальные игроки.</div>
         <div class="panel" style="margin-top:14px;background:linear-gradient(145deg,#252c24,#151c17)"><div class="panel-title"><strong>Дипломатические отношения</strong><span>Доверие и договоры</span></div><div class="statgrid"><div class="stat"><small>Влияние общины</small><b id="influenceValue">0</b></div><div class="stat"><small>Активные договоры</small><b id="treatyCount">0</b></div></div><div id="diplomacyList"></div><div class="helper">Доверие растёт со временем и после обменов. Договоры ограничены сроком и требуют ресурсов. Это пока дипломатия с локальными NPC, не с реальными игроками.</div></div>
@@ -942,6 +943,9 @@ function render(){
   $('npcCount').textContent=settlements.length+' поселений';
   const migrationEvents=state.npcMigrationEvents||[];$('migrationCount').textContent=migrationEvents.length?migrationEvents.length+' событий':'Нет событий';$('migrationList').innerHTML=migrationEvents.slice(0,6).map(e=>'<div class="migration-event"><b>День '+e.day+' · '+e.title+'</b><small>'+e.detail+'</small></div>').join('')||'<div class="helper">Мир пока спокоен. Переселения начнутся при росте общин или нехватке ресурсов.</div>';
   $('npcList').innerHTML=settlements.map(n=>{const known=!!(state.contacts||{})[n.id];return `<article class="npc-settlement"><div class="npc-top"><b>${n.name}</b><span class="npc-stage">${known?'Контакт установлен':(n.relation||'Неизвестны')}</span></div><div class="npc-meta">${n.population} жителей · основано в день ${n.foundedDay||1} · занятие: ${n.focus||'Освоение местности'} · запасы: пища ${n.food||0}, древесина ${n.wood||0}, камень ${n.stone||0}</div><div class="npc-meta"><b>Путь развития:</b> ${(n.specialization||npcSpecialization(n)).name} · ${n.specializationTech&&Object.values(n.specializationTech).some(Boolean)?'осваивают передовые методы':'развивают собственные навыки'}</div><div class="npc-buildings">${(n.buildings||[]).length?(n.buildings||[]).map(b=>'<span>'+b+'</span>').join(''):'<span>Пока без постоянных построек</span>'}</div><div class="npc-last">${n.last||'Группа осматривает местность'}</div><div class="actions">${known?`<button class="action" onclick="tradeWithSettlement('${n.id}','foodWood')">3 пищи → 2 древесины</button><button class="action" onclick="tradeWithSettlement('${n.id}','woodStone')">3 древесины → 2 камня</button>`:`<button class="action" onclick="contactSettlement('${n.id}')">Отправить посольство</button>`}</div></article>`;}).join('');
+  const political=(state.npcPoliticalEvents||[]).slice(0,8),relations=Object.values(state.npcRelations||{}).filter(r=>r.status&&r.status!=='Нейтралитет');
+  $('politicsCount').textContent=relations.length+' активных отношений';
+  $('politicsList').innerHTML=relations.slice(0,8).map(r=>{const a=settlements.find(n=>n.id===r.a),b=settlements.find(n=>n.id===r.b);return a&&b?'<div class="migration-event"><b>'+a.name+' — '+b.name+'</b><small>'+r.status+' · с '+r.since+' дня'+(r.lastTrade?' · последний обмен: день '+r.lastTrade:'')+'</small></div>':'';}).join('')+political.slice(0,5).map(e=>'<div class="migration-event"><b>День '+e.day+' · '+e.title+'</b><small>'+e.detail+'</small></div>').join('')||'<div class="helper">Пока нет устойчивых договоров или споров. Общины наблюдают друг за другом.</div>';
   $('npcMapPins').innerHTML=settlements.map(n=>`<div class="npc-map-pin" style="left:${n.x||50}%;top:${n.y||50}%"><i></i>${n.name}</div>`).join('');
   const territorySvg=$('territoryLayer');
   if(territorySvg){
@@ -1337,6 +1341,21 @@ function advanceNpcWorld(){
     }
   });
 }
+function advanceNpcPolitics(){
+  state.npcRelations=state.npcRelations||{};state.npcPoliticalEvents=state.npcPoliticalEvents||[];const groups=state.npcSettlements||[];
+  const event=(title,detail)=>{state.npcPoliticalEvents.unshift({day:state.day,title,detail});if(state.npcPoliticalEvents.length>24)state.npcPoliticalEvents.pop();log(title+': '+detail);};
+  if(state.day%5!==0||groups.length<2)return;
+  for(let i=0;i<groups.length;i++)for(let j=i+1;j<groups.length;j++){
+    const a=groups[i],b=groups[j],key=[a.id,b.id].sort().join('::');let rel=state.npcRelations[key];if(!rel)rel=state.npcRelations[key]={a:a.id,b:b.id,trust:0,status:'Нейтралитет',since:state.day,lastReview:0};
+    if(state.day-rel.lastReview<10)continue;rel.lastReview=state.day;
+    const dx=(Number(a.x)||20+i*9)-(Number(b.x)||25+j*9),dy=(Number(a.y)||25+i*7)-(Number(b.y)||30+j*6),distance=Math.sqrt(dx*dx+dy*dy),ba=a.buildings||[],bb=b.buildings||[];
+    const tradeA=ba.includes('Торговый двор')||ba.includes('Караванный пост'),tradeB=bb.includes('Торговый двор')||bb.includes('Караванный пост'),councilA=ba.includes('Совет старейшин'),councilB=bb.includes('Совет старейшин'),strongA=a.population>=12&&a.progress>=18,strongB=b.population>=12&&b.progress>=18;
+    if(distance<38&&(tradeA||tradeB)&&a.population>=6&&b.population>=6){rel.trust=Math.min(5,(rel.trust||0)+1);if(rel.trust>=2&&rel.status!=='Торговый договор'){rel.status='Торговый договор';rel.since=state.day;event('Торговый договор','«'+a.name+'» и «'+b.name+'» договорились об обмене и безопасном проходе караванов.');}else if(rel.status==='Торговый договор'&&state.day%20===0&&(a.food||0)>=3&&(b.wood||0)>=2){a.food-=1;b.wood-=1;a.wood=(a.wood||0)+1;b.food=(b.food||0)+1;rel.lastTrade=state.day;}}
+    else if(distance<30&&strongA&&strongB&&councilA&&councilB&&(rel.trust||0)>=2){if(rel.status!=='Оборонительный союз'){rel.status='Оборонительный союз';rel.since=state.day;event('Оборонительный союз','«'+a.name+'» и «'+b.name+'» создали союз для взаимной защиты и согласования границ.');}}
+    else if(distance<24&&strongA&&strongB&&rel.status==='Нейтралитет'&&state.day%20===0){rel.status='Спор о границе';rel.tension=(rel.tension||0)+1;event('Территориальный спор','«'+a.name+'» и «'+b.name+'» спорят из-за угодий между поселениями; старейшины пока избегают вооружённого столкновения.');}
+    else if(rel.status==='Спор о границе'&&(rel.tension||0)>=3&&distance<20){rel.status='Напряжённое соседство';event('Обострение отношений','Между «'+a.name+'» и «'+b.name+'» усилилось недоверие; общины усилили дозоры.');}
+  }
+}
 function processNpcMigrations(){
   state.npcMigrationEvents=state.npcMigrationEvents||[];
   state.npcSequence=state.npcSequence||0;
@@ -1436,6 +1455,7 @@ function nextDay(){
   foundNpcSettlements();
   advanceNpcWorld();
   processNpcMigrations();
+  advanceNpcPolitics();
   applyDailyWork();
   const baseNeed=Math.max(1,Math.ceil(state.pop*0.65));
   const winterNeed=seasonName(state.day)==='Зима'?Math.max(0,Math.ceil(state.pop*(state.hearth?0.1:0.25))):0;
