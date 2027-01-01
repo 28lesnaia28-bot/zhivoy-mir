@@ -320,6 +320,16 @@ main{flex:1;padding:16px 14px 98px}
         <div class="helper" id="specializationBalance"></div>
       </div>
       <div class="panel">
+        <div class="panel-title"><strong>Уникальные здания направления</strong><span>Открываются при развитии специализации</span></div>
+        <div class="helper" id="specializationUnlockHint">Чтобы открыть особые постройки, развивай ведущее направление общины.</div>
+        <div class="actions">
+          <button class="action" onclick="act('seedHouse')"><span class="ico">🌾</span><b>Дом семян</b><small>Земледелие · 6 древесины, 3 камня · урожай земледельцев выше</small></button>
+          <button class="action" onclick="act('craftGuild')"><span class="ico">⚒</span><b>Дом мастеров</b><small>Ремесло · 6 древесины, 3 камня · ускоряет ремесленное производство</small></button>
+          <button class="action" onclick="act('tradingPost')"><span class="ico">⚖</span><b>Торговый двор</b><small>Торговля · 6 древесины, 3 камня · периодический доход от обмена</small></button>
+          <button class="action" onclick="act('guardHouse')"><span class="ico">♜</span><b>Дом дозора</b><small>Оборона · 6 древесины, 3 камня · укрепляет влияние и дозор</small></button>
+        </div>
+      </div>
+      <div class="panel">
         <div class="panel-title"><strong>Производственные цепочки</strong><span>От сырья к готовым запасам</span></div>
         <div class="actions"><button class="action" onclick="act('grainField')"><span class="ico">▤</span><b>Разметить зерновое поле</b><small>4 древесины и 1 камень · нужно земледелие</small></button><button class="action" onclick="act('mill')"><span class="ico">⚙</span><b>Построить ручную мельницу</b><small>6 древесины и 2 камня · зерно превращается в муку</small></button></div>
         <div class="panel" style="margin-top:12px;background:linear-gradient(145deg,#293326,#18221a)"><div class="panel-title"><strong>Пробный огород · цикл посева</strong><span id="gardenStatus">Участок не подготовлен</span></div><div class="statgrid"><div class="stat"><small>Культура</small><b id="gardenCropLabel">Репа</b></div><div class="stat"><small>Семена</small><b id="seedStock">0</b></div><div class="stat"><small>Рост посевов</small><b id="gardenGrowthLabel">—</b></div><div class="stat"><small>Плодородие</small><b id="gardenFertility">100%</b></div><div class="stat"><small>Собрано урожаев</small><b id="gardenHarvests">0</b></div><div class="stat"><small>Компост</small><b id="compostStock">0</b></div></div><div class="bar"><span id="gardenProgress" style="width:0%"></span></div><div class="actions" style="margin-top:9px"><button class="action" onclick="act('cropTurnip')"><span class="ico">🥕</span><b>Репа</b><small>Надёжная корнеплодная культура · хороший запас пищи</small></button><button class="action" onclick="act('cropBeans')"><span class="ico">🫘</span><b>Бобы</b><small>Питательная культура · немного восстанавливает почву</small></button><button class="action" onclick="act('cropFlax')"><span class="ico">🌿</span><b>Лён</b><small>Не даёт пищу · приносит льняное волокно для ткачества</small></button><button class="action" onclick="act('sowGarden')"><span class="ico">🌱</span><b>Посеять грядки</b><small>Нужен размеченный огород и 1 запас семян</small></button><button class="action" onclick="act('harvestGarden')"><span class="ico">🌾</span><b>Собрать урожай</b><small>Доступно после полного созревания посадок</small></button><button class="action" onclick="act('waterGarden')"><span class="ico">💧</span><b>Полить посадки</b><small>Нужен колодец · ускоряет рост</small></button><button class="action" onclick="act('compostPit')"><span class="ico">♧</span><b>Построить компостную яму</b><small>3 древесины и 2 камня</small></button><button class="action" onclick="act('compostGarden')"><span class="ico">❧</span><b>Удобрить почву</b><small>1 компост · восстановить плодородие</small></button></div><div class="panel-title" style="margin-top:12px"><strong>Размер посевного участка</strong><span id="gardenSizeLabel">Малый</span></div><div class="actions"><button class="action" onclick="act('sizeSmall')"><b>Малый участок</b><small>1 мера семян · быстрый цикл</small></button><button class="action" onclick="act('sizeMedium')"><b>Средний участок</b><small>2 меры семян · урожай выше</small></button><button class="action" onclick="act('sizeLarge')"><b>Большое поле</b><small>3 меры семян · больше труда и плодородия</small></button></div><div class="helper">Размер влияет на расход семян, длительность роста, урожай и истощение почвы. Менять его можно только между циклами.</div><div class="helper">После посева растения проходят несколько стадий роста. Срок зависит от сезона; урожай нужно собрать, а затем снова подготовить семена для следующего цикла.</div></div>
@@ -557,6 +567,7 @@ const baseState={
   learnedSkills:{},
   craftSchool:false,
   educationGraduates:0,
+  specializationBuildings:{seedHouse:false,craftGuild:false,tradingPost:false,guardHouse:false},
   grain:0,
   seedStock:0,
   gardenSown:false,
@@ -869,7 +880,7 @@ function settlementSpecialization(){
     'Оборона':'Жители вкладываются в дозор, укрепления и освоение окрестностей. Поселение становится опорным пунктом в регионе.'
   };
   const balance=ranked.map(([k,v])=>k+': '+Math.round(v)).join(' · ');
-  return {name,level,description:score>=5?descriptions[key]:'Община ещё не выбрала устойчивый путь. Распределение профессий и новые здания постепенно определят её характер.',balance:'Сила направлений — '+balance+'. Направление меняется, если меняются работы жителей и инфраструктура.'};
+  return {key,score:Math.round(score),name,level,description:score>=5?descriptions[key]:'Община ещё не выбрала устойчивый путь. Распределение профессий и новые здания постепенно определят её характер.',balance:'Сила направлений — '+balance+'. Направление меняется, если меняются работы жителей и инфраструктура.'};
 }
 function render(){
   save();
@@ -893,6 +904,8 @@ function render(){
   $('specializationLevel').textContent=spec.level;
   $('specializationDescription').textContent=spec.description;
   $('specializationBalance').textContent=spec.balance;
+  $('specializationUnlockHint').textContent='Требуется уровень «Сложившаяся» (9 очков) в соответствующем направлении. Текущие очки: '+spec.score+'. Постройки сохраняются при смене специализации.';
+
 
   $('peopleCount').textContent=state.pop+' жителей';
   const living=allPeople().slice(0,state.pop);const bonds=new Set(Object.entries(state.familyBonds||{}).filter(([a,b])=>a<b).map(([a])=>a));$('familyCount').textContent=bonds.size;$('childCount').textContent=living.filter(p=>p.age<14).length;$('adultCount').textContent=living.filter(p=>p.age>=14).length;$('averageAge').textContent=living.length?Math.round(living.reduce((sum,p)=>sum+p.age,0)/living.length)+' лет':'—';
@@ -1024,6 +1037,23 @@ function assignRole(personKey,job){
 function assignFamilyPlot(owner){state.familyPlots=state.familyPlots||{};if(state.familyPlots[owner]){showToast('Этот надел уже закреплён.');return;}if(Object.keys(state.familyPlots).length>=(state.claimedLand||1)){showToast('Сначала освой дополнительные земли.');return;}const slot=Number(owner.replace('house',''));const eligible=allPeople().slice(0,state.pop).some((p,i)=>i>=2+(slot-1)*2&&i<4+(slot-1)*2&&p.age>=14);if(!eligible){showToast('Для семейного надела нужен взрослый житель в этом доме.');return;}state.familyPlots[owner]=true;log('За домохозяйством «'+({house1:'Первая хижина',house2:'Второй дом',house3:'Третий дом'}[owner]||owner)+'» закреплён семейный надел.');render();showToast('Семейный надел закреплён.');}
 function act(type){
   let msg='';
+  const specNow=settlementSpecialization();
+  state.specializationBuildings=state.specializationBuildings||{seedHouse:false,craftGuild:false,tradingPost:false,guardHouse:false};
+  const specialBuilds={
+    seedHouse:{key:'Земледелие',field:'seedHouse',label:'Дом семян',needs:state.field,reason:'Сначала подготовь огород.',effect:'Земледельцы теперь получают дополнительную пищу.'},
+    craftGuild:{key:'Ремесло',field:'craftGuild',label:'Дом мастеров',needs:state.workshop,reason:'Сначала построй мастерскую.',effect:'Ремесленники получают дополнительную обработанную заготовку.'},
+    tradingPost:{key:'Торговля',field:'tradingPost',label:'Торговый двор',needs:state.market&&state.road,reason:'Нужны рынок и дорога.',effect:'Каждые семь дней торговый двор приносит древесину.'},
+    guardHouse:{key:'Оборона',field:'guardHouse',label:'Дом дозора',needs:state.palisade||state.watchtower,reason:'Сначала построй частокол или дозорную башню.',effect:'Каждые десять дней дозор укрепляет влияние общины.'}
+  };
+  if(specialBuilds[type]){
+    const b=specialBuilds[type];
+    if(state.specializationBuildings[b.field]){msg=b.label+' уже построен.';}
+    else if(specNow.key!==b.key||specNow.score<9){msg='Для этой постройки нужно не менее 9 очков специализации «'+b.key+'». Сейчас: '+specNow.score+'.';}
+    else if(!b.needs){msg=b.reason;}
+    else if(state.wood<6||state.stone<3){msg='Для постройки нужно 6 древесины и 3 камня.';}
+    else{state.wood-=6;state.stone-=3;state.specializationBuildings[b.field]=true;discover('Построено особое здание направления «'+b.key+'»: '+b.label+'. '+b.effect);msg=b.label+' построен. '+b.effect;}
+    log(msg);render();showToast(msg);return;
+  }
   switch(type){
     case 'craftSchool': if(state.craftSchool){msg='Дом ремесленных знаний уже построен.';break;}if(!state.workshop){msg='Сначала построй мастерскую.';break;}if(state.wood<8||state.stone<4){msg='Нужно 8 древесины и 4 камня.';break;}state.wood-=8;state.stone-=4;state.craftSchool=true;discover('Открыт дом ремесленных знаний: теперь опыт мастеров передаётся ученикам систематически.');msg='Дом ремесленных знаний построен. Назначь взрослого наставником и дождись учеников.';break;
     case 'forage': state.food+=3; state.jobs=['Собирает пищу','Сортирует находки']; msg='Жители собрали съедобные растения и пополнили запасы пищи.'; break;
@@ -1294,11 +1324,11 @@ function applyDailyWork(){
   const apprentices=allPeople().slice(0,state.pop).filter(p=>p.age>=10&&p.age<18);
   if(state.craftSchool&&mentors&&apprentices.length){apprentices.forEach(p=>{state.educationProgress[p.key]=(state.educationProgress[p.key]||0)+mentors; if(state.educationProgress[p.key]>=45&&!state.learnedSkills[p.key]){const experts=allPeople().slice(0,state.pop).filter(a=>a.key!==p.key&&a.age>=18&&((state.jobExperience||{})[a.key]||0)>=20&&((state.assignments||{})[a.key]||'Собиратель')!=='Наставник');const expert=experts.sort((a,b)=>(state.jobExperience[b.key]||0)-(state.jobExperience[a.key]||0))[0];const skill=expert?(state.assignments[expert.key]||'Собиратель'):'Собиратель';state.learnedSkills[p.key]=skill;state.educationProgress[p.key]=45;state.educationGraduates=(state.educationGraduates||0)+1;log(p.name+' завершил(а) обучение в ремесленной школе: '+skill.toLowerCase()+'.');discover('Новое поколение перенимает профессию старших: '+p.name+' освоил(а) специальность «'+skill.toLowerCase()+'».');}});notes.push('ремесленная школа обучает '+apprentices.length+' подростков');}
   if(counts['Собиратель']){const mastery=allPeople().slice(0,state.pop).filter(p=>(assignments[p.key]||'Собиратель')==='Собиратель'&&(state.jobExperience[p.key]||0)>=20).length;const seasonalBonus=seasonName(state.day)==='Весна'?counts['Собиратель']:0;const gain=counts['Собиратель']+mastery+seasonalBonus;state.food+=gain;notes.push('сборщики принесли +'+gain+' пищи с учётом мастерства и сезона');}
-  if(counts['Земледелец']&&state.field){const gain=counts['Земледелец'];state.food+=gain*2;notes.push('земледельцы принесли +'+gain*2+' пищи');}
+  if(counts['Земледелец']&&state.field){const bonus=state.specializationBuildings?.seedHouse?1:0;const gain=counts['Земледелец']*(2+bonus);state.food+=gain;notes.push('земледельцы принесли +'+gain+' пищи'+(bonus?' благодаря дому семян':''));}
   if(counts['Лесоруб']){const gain=counts['Лесоруб']+allPeople().slice(0,state.pop).filter(p=>(assignments[p.key]||'')==='Лесоруб'&&(state.jobExperience[p.key]||0)>=20).length;state.wood+=gain;notes.push('лесорубы заготовили +'+gain+' древесины с учётом мастерства');}
   if(counts['Каменщик']){const gain=counts['Каменщик']+allPeople().slice(0,state.pop).filter(p=>(assignments[p.key]||'')==='Каменщик'&&(state.jobExperience[p.key]||0)>=20).length;state.stone+=gain;notes.push('каменщики добыли +'+gain+' камня с учётом мастерства');}
   if(counts['Ремесленник']&&state.tools){notes.push('ремесленник обслужил инструменты');}
-  if(counts['Ремесленник']&&state.workshop&&state.wood>=2){state.wood-=2;state.boards=(state.boards||0)+1;notes.push('мастерская изготовила +1 обработанную заготовку');}
+  if(counts['Ремесленник']&&state.workshop&&state.wood>=2){const made=state.specializationBuildings?.craftGuild?2:1;const cost=made*2;if(state.wood>=cost){state.wood-=cost;state.boards=(state.boards||0)+made;notes.push('мастерская изготовила +'+made+' обработанные заготовки'+(made>1?' благодаря дому мастеров':''));}else{state.wood-=2;state.boards=(state.boards||0)+1;notes.push('мастерская изготовила +1 обработанную заготовку');}}
   if(counts['Земледелец']&&state.grainField&&state.day%3===0){const grainGain=seasonName(state.day)==='Лето'?3:2;state.grain=(state.grain||0)+grainGain;notes.push('зерновое поле дало +'+grainGain+' зерна с учётом сезона');}
   if(counts['Мельник']&&state.mill&&(state.grain||0)>0){state.grain--;state.flour=(state.flour||0)+1;notes.push('мельник перемолол зерно в муку');}
   if(counts['Пекарь']&&state.hearth&&(state.flour||0)>0){state.flour--;state.bread=(state.bread||0)+1;state.food+=2;notes.push('пекарь испёк хлеб: +2 пищи');}
@@ -1317,6 +1347,8 @@ function applyDailyWork(){
   if(state.pasture&&state.herd>0&&state.day%20===0&&state.herd<20){state.herd+=1;log('На пастбище родился молодняк; стадо выросло до '+state.herd+' голов.');}
   if(Object.keys(state.familyPlots||{}).length){const plotFood=Object.keys(state.familyPlots).length;state.food+=plotFood;notes.push('семейные наделы дали +'+plotFood+' пищи');}
   if(state.councilLevel&&state.day%10===0){state.influence=(state.influence||0)+1;log('Совет общины собрался и укрепил доверие к общим решениям.');}
+  if(state.specializationBuildings?.tradingPost&&state.day%7===0){state.wood=(state.wood||0)+1;log('Торговый двор завершил обмен и принёс 1 древесину.');}
+  if(state.specializationBuildings?.guardHouse&&state.day%10===0){state.influence=(state.influence||0)+1;log('Дозорный дом укрепил порядок и влияние общины.');}
   if(state.herbHut&&state.day%6===0){state.medicineStock=(state.medicineStock||0)+1;notes.push('дом травника высушил 1 дозу лечебных трав');}
   const sanitation=(state.well?1:0)+(state.latrine?1:0)+(state.bathhouse?1:0);
   if(state.day%45===0&&sanitation<2&&state.pop>0){state.sickCount=Math.min(state.pop,(state.sickCount||0)+1);log('В общине распространилось сезонное недомогание. Заболевших: '+state.sickCount+'.');}
