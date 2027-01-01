@@ -293,7 +293,7 @@ main{flex:1;padding:16px 14px 98px}
         <div class="panel-title"><strong>Поселения долины</strong><span id="npcCount">2 общины</span></div>
         <div id="npcList"></div>
         <div class="panel" style="margin-top:12px;background:linear-gradient(145deg,#222d24,#141c17)"><div class="panel-title"><strong>Переселения и новые общины</strong><span id="migrationCount">Нет событий</span></div><div id="migrationList"><div class="helper">Здесь будут появляться сведения о переселениях, расколах и новых поселениях.</div></div></div>
-        <div class="panel" style="margin-top:12px;background:linear-gradient(145deg,#252c24,#151c17)"><div class="panel-title"><strong>Межгосударственные отношения</strong><span id="politicsCount">Нет договоров</span></div><div id="politicsList"><div class="helper">Когда соседние народы окрепнут, они начнут заключать договоры, создавать союзы и спорить о границах.</div></div></div>
+        <div class="panel" style="margin-top:12px;background:linear-gradient(145deg,#252c24,#151c17)"><div class="panel-title"><strong>Межгосударственные отношения</strong><span id="politicsCount">Нет договоров</span></div><div id="politicsList"><div class="helper">Когда соседние народы окрепнут, они начнут заключать договоры, создавать союзы и спорить о границах.</div></div><div class="panel" style="margin-top:12px;background:linear-gradient(145deg,#302720,#171b18)"><div class="panel-title"><strong>Армии и осады</strong><span id="armyCount">Нет походов</span></div><div id="armyList"><div class="helper">Военные силы появятся, когда соседние общины мобилизуют ополчение.</div></div></div></div>
         <div class="helper">Разведчики могут наладить первые контакты. После знакомства станут доступны обмен ресурсами и дипломатические предложения.</div>
         <div class="helper">Новые группы будут возникать постепенно. Каждая начинает с малой стоянки, затем сама добывает пищу, строит жилища и проходит путь к деревне. Это пока локальная симуляция NPC, не реальные игроки.</div>
         <div class="panel" style="margin-top:14px;background:linear-gradient(145deg,#252c24,#151c17)"><div class="panel-title"><strong>Дипломатические отношения</strong><span>Доверие и договоры</span></div><div class="statgrid"><div class="stat"><small>Влияние общины</small><b id="influenceValue">0</b></div><div class="stat"><small>Активные договоры</small><b id="treatyCount">0</b></div></div><div id="diplomacyList"></div><div class="helper">Доверие растёт со временем и после обменов. Договоры ограничены сроком и требуют ресурсов. Это пока дипломатия с локальными NPC, не с реальными игроками.</div></div>
@@ -946,6 +946,7 @@ function render(){
   const political=(state.npcPoliticalEvents||[]).slice(0,8),relations=Object.values(state.npcRelations||{}).filter(r=>r.status&&r.status!=='Нейтралитет');
   $('politicsCount').textContent=relations.length+' активных отношений';
   $('politicsList').innerHTML=relations.slice(0,8).map(r=>{const a=settlements.find(n=>n.id===r.a),b=settlements.find(n=>n.id===r.b);return a&&b?'<div class="migration-event"><b>'+a.name+' — '+b.name+'</b><small>'+r.status+' · с '+r.since+' дня'+(r.lastTrade?' · последний обмен: день '+r.lastTrade:'')+'</small></div>':'';}).join('')+political.slice(0,5).map(e=>'<div class="migration-event"><b>День '+e.day+' · '+e.title+'</b><small>'+e.detail+'</small></div>').join('')||'<div class="helper">Пока нет устойчивых договоров или споров. Общины наблюдают друг за другом.</div>';
+  const military=Object.entries(state.npcRelations||{}).filter(([id,r])=>r.armies&&['Вооружённый конфликт','Осада','Перемирие'].includes(r.status));$('armyCount').textContent=military.length+' кампаний';$('armyList').innerHTML=military.slice(0,6).map(([id,r])=>{const a=settlements.find(n=>n.id===r.a),b=settlements.find(n=>n.id===r.b);if(!a||!b)return '';const x=r.armies.a,y=r.armies.b;return '<article class="npc-card"><b>'+a.name+' — '+b.name+'</b><div class="npc-last">'+r.status+(r.status==='Осада'?' · осада '+(r.siegeProgress||0)+'%':'')+'</div><div class="helper">'+x.commander+': '+x.troops+' бойцов · пехота '+x.infantry+' · лучники '+x.archers+' · охрана '+x.guards+' · мораль '+x.morale+' · снабжение '+x.supply+'</div><div class="helper">'+y.commander+': '+y.troops+' бойцов · пехота '+y.infantry+' · лучники '+y.archers+' · охрана '+y.guards+' · мораль '+y.morale+' · снабжение '+y.supply+'</div></article>';}).join('')||'<div class="helper">Активных армий пока нет. Вооружённые конфликты требуют развитых и укреплённых соседних поселений.</div>';
   $('npcMapPins').innerHTML=settlements.map(n=>`<div class="npc-map-pin" style="left:${n.x||50}%;top:${n.y||50}%"><i></i>${n.name}</div>`).join('');
   const territorySvg=$('territoryLayer');
   if(territorySvg){
@@ -1363,14 +1364,35 @@ function advanceNpcWarfare(){
   Object.values(state.npcRelations).forEach(rel=>{
     const a=groups.find(n=>n.id===rel.a),b=groups.find(n=>n.id===rel.b);if(!a||!b)return;
     const ba=a.buildings||[],bb=b.buildings||[],fortA=ba.includes('Частокол')||ba.includes('Сигнальная башня'),fortB=bb.includes('Частокол')||bb.includes('Сигнальная башня');
-    if(rel.status==='Напряжённое соседство'&&fortA&&fortB&&a.population>=14&&b.population>=14&&state.day%10===0){rel.status='Вооружённый конфликт';rel.warDay=state.day;rel.battles=0;event('Начало войны','Между «'+a.name+'» и «'+b.name+'» начался вооружённый конфликт из-за спорных земель.');}
-    if(rel.status==='Вооружённый конфликт'&&state.day%15===0&&state.day>(rel.lastBattle||rel.warDay||0)){
-      const powerA=a.population+(fortA?8:0)+(a.wood||0)*.15+(a.stone||0)*.2+(a.militaryStrength||0),powerB=b.population+(fortB?8:0)+(b.wood||0)*.15+(b.stone||0)*.2+(b.militaryStrength||0);
-      const winner=powerA>=powerB?a:b,loser=winner===a?b:a;winner.militaryStrength=(winner.militaryStrength||0)+1;loser.population=Math.max(4,loser.population-1);loser.food=Math.max(0,(loser.food||0)-2);loser.last='После столкновения жители восстанавливают силы и укрепляют оборону';winner.last='Отряд вернулся после пограничного столкновения; дозор усилен';
-      rel.battles=(rel.battles||0)+1;rel.lastBattle=state.day;event('Пограничное сражение','«'+winner.name+'» одержало верх в столкновении с «'+loser.name+'». Потери и истощение заставили обе стороны пересмотреть свои планы.');
-      if(rel.battles>=3){rel.status='Перемирие';rel.until=state.day+30;rel.winner=winner.id;winner.territoryInfluence=(winner.territoryInfluence||0)+1;loser.territoryInfluence=Math.max(0,(loser.territoryInfluence||0)-1);event('Перемирие','«'+winner.name+'» и «'+loser.name+'» заключили перемирие. Победившая сторона получила преимущество в спорном приграничье, но земли не были полностью захвачены.');}
+    rel.armies=rel.armies||null;
+    if(rel.status==='Напряжённое соседство'&&fortA&&fortB&&a.population>=14&&b.population>=14&&state.day%10===0){
+      rel.status='Вооружённый конфликт';rel.warDay=state.day;rel.battles=0;rel.siegeProgress=0;
+      const levyA=Math.max(3,Math.floor(a.population*.22)),levyB=Math.max(3,Math.floor(b.population*.22));
+      rel.armies={a:{troops:levyA,infantry:Math.ceil(levyA*.65),archers:Math.floor(levyA*.2),guards:Math.floor(levyA*.15),commander:'Воевода '+a.name,skill:1,morale:70,supply:Math.max(4,Math.floor((a.food||0)*.35))},b:{troops:levyB,infantry:Math.ceil(levyB*.65),archers:Math.floor(levyB*.2),guards:Math.floor(levyB*.15),commander:'Воевода '+b.name,skill:1,morale:70,supply:Math.max(4,Math.floor((b.food||0)*.35))}};
+      event('Мобилизация войск','«'+a.name+'» выставило '+levyA+' ополченцев, «'+b.name+'» — '+levyB+'. Отряды собраны под командованием местных воевод.');
+      event('Начало войны','Между «'+a.name+'» и «'+b.name+'» начался вооружённый конфликт из-за спорных земель.');
     }
-    if(rel.status==='Перемирие'&&state.day>=(rel.until||0)){rel.status='Напряжённое соседство';rel.tension=Math.max(1,(rel.tension||1)-1);event('Окончание перемирия','Перемирие между «'+a.name+'» и «'+b.name+'» завершилось; стороны сохраняют настороженность.');}
+    if(rel.status==='Вооружённый конфликт'&&rel.armies){
+      const armies=rel.armies;
+      if(state.day%5===0){['a','b'].forEach(k=>{const army=armies[k],home=k==='a'?a:b;army.supply=Math.max(0,army.supply-1);if(army.supply===0){army.morale=Math.max(20,army.morale-5);army.troops=Math.max(2,army.troops-1);}else army.morale=Math.min(90,army.morale+1);if((home.food||0)>=2&&army.supply<5){home.food-=2;army.supply+=2;}});}
+      if(state.day%15===0&&state.day>(rel.lastBattle||rel.warDay||0)){
+        const score=k=>{const army=armies[k],home=k==='a'?a:b,fort=k==='a'?fortA:fortB;return army.troops+army.archers*.45+army.guards*.7+(fort?8:0)+army.skill*2+army.morale*.08+army.supply*.4;};
+        const winnerKey=score('a')>=score('b')?'a':'b',loserKey=winnerKey==='a'?'b':'a',winner=winnerKey==='a'?a:b,loser=loserKey==='a'?a:b,winning=armies[winnerKey],losing=armies[loserKey];
+        const losses=Math.max(1,Math.ceil(losing.troops*.12));losing.troops=Math.max(1,losing.troops-losses);losing.infantry=Math.max(0,losing.infantry-Math.ceil(losses*.65));losing.archers=Math.max(0,losing.archers-Math.floor(losses*.2));losing.morale=Math.max(20,losing.morale-12);winning.morale=Math.min(95,winning.morale+5);winning.skill=Math.min(5,winning.skill+1);
+        rel.battles=(rel.battles||0)+1;rel.lastBattle=state.day;rel.winner=winner.id;
+        event('Сражение войск','Отряд «'+winner.name+'» одержал верх. Потери противника: около '+losses+' бойцов; мораль победителей укрепилась.');
+        if(rel.battles>=2){rel.siegeTarget=loser.id;rel.siegeStart=rel.siegeStart||state.day;rel.status='Осада';rel.siegeProgress=0;event('Начало осады','Победившая армия окружила укрепления поселения «'+loser.name+'». Началась блокада путей снабжения.');}
+      }
+    } else if(rel.status==='Осада'&&rel.armies){
+      const target=rel.siegeTarget===a.id?a:b,attacker=rel.siegeTarget===a.id?b:a,atkKey=attacker===a?'a':'b',defKey=target===a?'a':'b',atk=rel.armies[atkKey],def=rel.armies[defKey];
+      if(state.day%5===0){rel.siegeProgress=Math.min(100,(rel.siegeProgress||0)+((target.buildings||[]).includes('Каменная стена')?3:6)+(atk.supply>0?1:0));atk.supply=Math.max(0,atk.supply-1);def.morale=Math.max(10,def.morale-2);if(atk.supply===0)atk.morale=Math.max(15,atk.morale-3);}
+      if(rel.siegeProgress>=100){
+        target.population=Math.max(4,target.population-Math.max(1,Math.floor(def.troops*.08)));target.food=Math.max(0,(target.food||0)-4);target.territoryInfluence=Math.max(0,(target.territoryInfluence||0)-1);attacker.territoryInfluence=(attacker.territoryInfluence||0)+2;
+        target.last='После осады община восстанавливает запасы и укрепления';attacker.last='Армия завершила осаду; территория перешла под влияние победителя';
+        rel.status='Перемирие';rel.until=state.day+45;rel.battles=(rel.battles||0)+1;event('Капитуляция поселения','«'+target.name+'» приняло условия капитуляции. Победитель установил контроль над спорным приграничьем; жители сохранили поселение и автономную жизнь.');
+      }
+    }
+    if(rel.status==='Перемирие'&&state.day>=(rel.until||0)){rel.status='Напряжённое соседство';rel.tension=Math.max(1,(rel.tension||1)-1);rel.armies=null;rel.siegeProgress=0;event('Окончание перемирия','Перемирие между «'+a.name+'» и «'+b.name+'» завершилось; стороны сохраняют настороженность.');}
   });
 }
 function processNpcMigrations(){
