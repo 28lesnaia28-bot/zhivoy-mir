@@ -442,6 +442,12 @@ main{flex:1;padding:16px 14px 98px}
         <div class="helper">Возраст увеличивается каждый игровой год. Семьи могут растить детей, а новое поколение постепенно достигает возраста обучения и работы.</div>
       </div>
       <div class="panel">
+        <div class="panel-title"><strong>Обучение и передача знаний</strong><span>Школа ремесла общины</span></div>
+        <div class="statgrid"><div class="stat"><small>Наставники</small><b id="mentorCount">0</b></div><div class="stat"><small>Ученики 10–17 лет</small><b id="apprenticeCount">0</b></div><div class="stat"><small>Завершили обучение</small><b id="graduatesCount">0</b></div><div class="stat"><small>Передано опыта</small><b id="educationTotal">0</b></div></div>
+        <div id="educationList" class="helper">Назначь взрослого жителя наставником. Он будет обучать подростков, если в общине есть подходящие ученики.</div>
+      </div>
+      </div>
+      <div class="panel">
         <div class="panel-title"><strong>Состояние людей</strong><span>Общие показатели</span></div>
         <div class="statgrid">
           <div class="stat"><small>Настроение</small><b id="mood">Осторожное</b></div>
@@ -536,6 +542,8 @@ const baseState={
   familyBonds:{},
   familyLastBirth:{},
   jobExperience:{},
+  educationProgress:{},
+  learnedSkills:{},
   grain:0,
   seedStock:0,
   gardenSown:false,
@@ -661,8 +669,9 @@ function householdFor(index){
   const home=Math.floor((index-2)/2)+1;
   return home===1?'Первая хижина':home===2?'Второй дом':home===3?'Третий дом':'Нужно новое жильё';
 }
-const jobOptions=['Собиратель','Земледелец','Лесоруб','Каменщик','Строитель','Ремесленник','Разведчик','Хранитель запасов','Мельник','Пекарь','Скотник','Сыровар','Ткач','Рудокоп','Кузнец','Лекарь','Старейшина','Ученик'];
+const jobOptions=['Наставник','Собиратель','Земледелец','Лесоруб','Каменщик','Строитель','Ремесленник','Разведчик','Хранитель запасов','Мельник','Пекарь','Скотник','Сыровар','Ткач','Рудокоп','Кузнец','Лекарь','Старейшина','Ученик'];
 const jobDescriptions={
+  'Наставник':'Обучает подростков ремеслу, передаёт практические знания и опыт.',
   'Собиратель':'Ищет съедобные растения и пополняет запасы пищи.',
   'Земледелец':'Ухаживает за грядками и помогает получать урожай.',
   'Лесоруб':'Заготавливает древесину для жилищ и инструментов.',
@@ -907,6 +916,12 @@ function render(){
     return `<article class="person-card"><div class="person-art">${personPortrait(p.key)}</div><div class="person-meta"><div class="person-sub">${i===0?'Основатель':i===1?'Хранительница общины':'Новый житель'}</div><h3>${p.name}</h3><p>${p.age} лет · ${p.role}</p><p>${p.summary}</p><p class="person-output">Жильё: ${householdFor(i)} · ${familyStatus(p)}</p><p class="person-output">Опыт профессии: ${xp} дней · мастерство ${mastery}</p><div class="person-tags"><span>${p.skill}</span>${p.tags.map(t=>`<span>${t}</span>`).join('')}</div><div class="person-assignment"><label for="job-${p.key}">Назначение жителя</label><select id="job-${p.key}" onchange="assignRole('${p.key}',this.value)">${jobOptions.filter(option=>p.age>=14||option==='Ученик').map(option=>`<option value="${option}" ${option===job?'selected':''}>${option}</option>`).join('')}</select></div><div class="person-condition">${today}</div></div></article>`;
   }).join('')}${state.pop>people.length?`<article class="person-card"><div class="person-art"><div style="height:100%;display:grid;place-items:center;font:64px Georgia;color:#e0c18b">♙</div></div><div class="person-meta"><div class="person-sub">Новые жители</div><h3>Ещё ${state.pop-people.length} человек</h3><p>Они уже входят в состав общины. Их имена и отдельные истории появятся по мере развития системы населения.</p></div></article>`:''}</div>`;
 
+  const mentorsNow=visiblePeople.filter(p=>(state.assignments||{})[p.key]==='Наставник').length;
+  const apprenticesNow=visiblePeople.filter(p=>p.age>=10&&p.age<18);
+  const graduatesNow=visiblePeople.filter(p=>!!(state.learnedSkills||{})[p.key]).length;
+  $('mentorCount').textContent=mentorsNow;$('apprenticeCount').textContent=apprenticesNow.length;$('graduatesCount').textContent=graduatesNow;
+  $('educationTotal').textContent=Object.values(state.educationProgress||{}).reduce((a,b)=>a+(Number(b)||0),0);
+  $('educationList').innerHTML=apprenticesNow.length?apprenticesNow.map(p=>{const progress=Math.min(100,Math.round(((state.educationProgress||{})[p.key]||0)/30*100));const learned=(state.learnedSkills||{})[p.key];return '<div class="milestone"><div class="mile-icon">✦</div><div class="mile-copy"><b>'+p.name+' · '+p.age+' лет</b><small>'+(learned?'Освоено: '+learned:'Практическое обучение · '+progress+'%')+'</small><div class="bar"><span style="width:'+progress+'%"></span></div></div><span class="mile-state">'+(learned?'Завершено':progress+'%')+'</span></div>';}).join(''):'Пока нет подростков 10–17 лет. Дети будут переходить к обучению по мере взросления.';
   const knowledge=knowledgeItems();
   $('knowledgeList').innerHTML=knowledge.map(k=>`<div class="milestone"><div class="mile-icon">${k[0]}</div><div class="mile-copy"><b>${k[1]}</b><small>${k[2]}</small><div class="bar"><span style="width:${k[3]}%"></span></div></div><span class="mile-state">${k[3]}%</span></div>`).join('');
 
@@ -1226,8 +1241,12 @@ function applyDailyWork(){
   const assignments=state.assignments||{};
   const counts={};
   state.jobExperience=state.jobExperience||{};
+  state.educationProgress=state.educationProgress||{};state.learnedSkills=state.learnedSkills||{};
   allPeople().slice(0,state.pop).filter(person=>person.age>=14).forEach(person=>{const job=assignments[person.key]||'Собиратель';counts[job]=(counts[job]||0)+1;state.jobExperience[person.key]=(state.jobExperience[person.key]||0)+1;});
   let notes=[];
+  const mentors=counts['Наставник']||0;
+  const apprentices=allPeople().slice(0,state.pop).filter(p=>p.age>=10&&p.age<18);
+  if(mentors&&apprentices.length){apprentices.forEach(p=>{state.educationProgress[p.key]=(state.educationProgress[p.key]||0)+mentors; if(state.educationProgress[p.key]>=30&&!state.learnedSkills[p.key]){const experts=allPeople().slice(0,state.pop).filter(a=>a.key!==p.key&&a.age>=18&&((state.jobExperience||{})[a.key]||0)>=20);const expert=experts.sort((a,b)=>(state.jobExperience[b.key]||0)-(state.jobExperience[a.key]||0))[0];const skill=expert?(state.assignments[expert.key]||'ремесло'):'основы хозяйства';state.learnedSkills[p.key]=skill;state.educationProgress[p.key]=30;log(p.name+' завершил(а) первый курс обучения: '+skill.toLowerCase()+'.');discover('Новое поколение перенимает знания старших: '+p.name+' освоил(а) основы — '+skill.toLowerCase()+'.');}});notes.push('наставники проводят занятия для '+apprentices.length+' подростков');}
   if(counts['Собиратель']){const mastery=allPeople().slice(0,state.pop).filter(p=>(assignments[p.key]||'Собиратель')==='Собиратель'&&(state.jobExperience[p.key]||0)>=20).length;const seasonalBonus=seasonName(state.day)==='Весна'?counts['Собиратель']:0;const gain=counts['Собиратель']+mastery+seasonalBonus;state.food+=gain;notes.push('сборщики принесли +'+gain+' пищи с учётом мастерства и сезона');}
   if(counts['Земледелец']&&state.field){const gain=counts['Земледелец'];state.food+=gain*2;notes.push('земледельцы принесли +'+gain*2+' пищи');}
   if(counts['Лесоруб']){const gain=counts['Лесоруб']+allPeople().slice(0,state.pop).filter(p=>(assignments[p.key]||'')==='Лесоруб'&&(state.jobExperience[p.key]||0)>=20).length;state.wood+=gain;notes.push('лесорубы заготовили +'+gain+' древесины с учётом мастерства');}
